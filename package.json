@@ -1,0 +1,23 @@
+{
+  "name": "reflexion-humaneval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reflexion (Shinn et al., 2023) reproduction on HumanEval: TypeScript infrastructure",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"ts/**/*.test.ts\"",
+    "check-llm": "tsx ts/cli/checkLlm.ts",
+    "download-data": "tsx ts/cli/downloadData.ts",
+    "experiment": "tsx ts/cli/runExperiment.ts",
+    "summarize": "tsx ts/cli/summarize.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
