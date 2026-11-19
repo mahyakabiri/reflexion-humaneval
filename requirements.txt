@@ -1,0 +1,6 @@
+datasets>=2.19
+python-dotenv>=1.0
+openai>=1.40        # OpenAI-compatible client: works with OpenAI API and with Ollama (/v1)
+tqdm>=4.66
+pandas>=2.2
+matplotlib>=3.8
