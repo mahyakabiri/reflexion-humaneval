@@ -23,4 +23,4 @@ dist/
 *.tsbuildinfo
 
 # downloaded datasets (HumanEval cache for the TS loader)
-data/
+/data/
