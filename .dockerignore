@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+results
+data
+.cache
+.venv
+__pycache__
+.DS_Store

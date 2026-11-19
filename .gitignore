@@ -16,3 +16,11 @@ results/**/*.jsonl
 .DS_Store
 .vscode/
 .idea/
+
+# node / typescript
+node_modules/
+dist/
+*.tsbuildinfo
+
+# downloaded datasets (HumanEval cache for the TS loader)
+data/

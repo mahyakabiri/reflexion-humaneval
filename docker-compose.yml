@@ -5,6 +5,8 @@ services:
     env_file: .env
     volumes:
       - .:/app
+      # Keep the container's own node_modules (Linux build), not the Mac's.
+      - /app/node_modules
     working_dir: /app
     stdin_open: true
     tty: true
