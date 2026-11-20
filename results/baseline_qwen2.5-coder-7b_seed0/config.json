@@ -1,0 +1,23 @@
+{
+  "run_id": "baseline_qwen2.5-coder-7b_seed0",
+  "strategy": "baseline",
+  "model": "qwen2.5-coder:7b",
+  "llm_base_url": "http://host.docker.internal:11434/v1",
+  "seed": 0,
+  "max_iterations": 5,
+  "exec_timeout_ms": 10000,
+  "num_problems": 10,
+  "task_ids": [
+    "HumanEval/0",
+    "HumanEval/1",
+    "HumanEval/2",
+    "HumanEval/3",
+    "HumanEval/4",
+    "HumanEval/5",
+    "HumanEval/6",
+    "HumanEval/7",
+    "HumanEval/8",
+    "HumanEval/9"
+  ],
+  "started_at": "2026-11-20T11:28:42.488Z"
+}
