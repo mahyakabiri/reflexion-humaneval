@@ -51,7 +51,7 @@ Interrupted runs resume where they stopped. Each run writes `results/<strategy>_
 | `ts/eval/` | pass@1, unbiased pass@k, mean ± std | Claude (infrastructure) |
 | `ts/experiment/` | runner, results saving, resume | Claude (infrastructure) |
 | `ts/strategies/baseline.ts` | single-call baseline | Claude (infrastructure) |
-| `ts/reflexion/` | **the method**: test generation, evaluator, actor, self-reflection, memory, loop | Mahya |
+| `ts/reflexion/` | **the method**: test generation, evaluator, actor, self-reflection, memory, loop | Claude, reviewed by Mahya (declare in AI-use section) |
 
 ## Layout
 
