@@ -22,6 +22,8 @@ export interface RunOptions {
   llmBaseUrl: string;
   seed: number;
   maxIterations: number;
+  /** Sampling temperature passed to the strategy. Default 0. */
+  temperature?: number;
   execTimeoutMs: number;
   resultsRoot?: string;
 }
@@ -35,6 +37,7 @@ export async function runExperiment(opts: RunOptions): Promise<RunSummary> {
     llm_base_url: opts.llmBaseUrl,
     seed: opts.seed,
     max_iterations: opts.maxIterations,
+    temperature: opts.temperature ?? 0,
     exec_timeout_ms: opts.execTimeoutMs,
     num_problems: opts.problems.length,
     task_ids: opts.problems.map((p) => p.task_id),
@@ -91,6 +94,7 @@ async function solveAndEvaluate(
       llm: opts.llm,
       seed: opts.seed,
       maxIterations: opts.maxIterations,
+      temperature: opts.temperature ?? 0,
       log,
     });
     code = result.code;

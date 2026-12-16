@@ -22,6 +22,8 @@ export interface TestGenOptions {
   maxTests?: number;
   /** Set false to use only LLM-written tests (for an ablation). Default true. */
   useDocstringExamples?: boolean;
+  /** Sampling temperature. Default 0. */
+  temperature?: number;
 }
 
 export const DEFAULT_MAX_TESTS = 6;
@@ -81,7 +83,7 @@ export async function generateInternalTests(
   let fromLlm: string[] = [];
   if (fromDocstring.length < n) {
     const reply = await llm.chat(buildTestGenMessages(problem, n), {
-      temperature: 0,
+      temperature: options.temperature ?? 0,
       seed: options.seed,
       maxTokens: 768,
     });

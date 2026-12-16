@@ -44,6 +44,8 @@ export interface RunConfig {
   llm_base_url: string;
   seed: number;
   max_iterations: number;
+  /** Absent in runs made before the option existed (they used 0). */
+  temperature?: number;
   exec_timeout_ms: number;
   num_problems: number;
   task_ids?: string[];
@@ -120,6 +122,23 @@ export async function loadAllSummaries(resultsRoot = "results"): Promise<RunSumm
     }
   }
   return summaries;
+}
+
+/**
+ * Key that groups the seeds of ONE configuration: the run id without its
+ * "_seed<n>" part, e.g. "reflexion_m_seed1_t0.2" -> "reflexion_m_t0.2".
+ * Runs that differ in temperature or run name (which are in the id) never
+ * end up in the same mean ± std.
+ */
+export function seedGroupKey(runId: string): string {
+  return runId.replace(/_seed\d+(?=_|$)/, "");
+}
+
+/** Reads results/<run>/config.json, or undefined if it is missing. */
+export async function loadRunConfig(runId: string, resultsRoot = "results"): Promise<RunConfig | undefined> {
+  const path = join(resultsRoot, runId, "config.json");
+  if (!existsSync(path)) return undefined;
+  return JSON.parse(await readFile(path, "utf8")) as RunConfig;
 }
 
 /** "qwen2.5-coder:7b" -> "qwen2.5-coder-7b", safe for folder names. */

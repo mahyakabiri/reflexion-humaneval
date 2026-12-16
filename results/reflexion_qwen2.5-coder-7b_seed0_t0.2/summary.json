@@ -1,0 +1,16 @@
+{
+  "run_id": "reflexion_qwen2.5-coder-7b_seed0_t0.2",
+  "strategy": "reflexion",
+  "model": "qwen2.5-coder:7b",
+  "seed": 0,
+  "num_problems": 164,
+  "num_passed": 148,
+  "pass_at_1": 0.9024390243902439,
+  "num_solve_errors": 0,
+  "mean_iterations": 1.6890243902439024,
+  "llm_calls": 551,
+  "prompt_tokens": 233461,
+  "completion_tokens": 57848,
+  "total_solve_ms": 2787169,
+  "updated_at": "2026-12-15T19:30:59.983Z"
+}

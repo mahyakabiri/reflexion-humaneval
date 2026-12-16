@@ -1,0 +1,33 @@
+{
+  "run_id": "reflexion_qwen2.5-coder-7b_seed1_detcheck",
+  "strategy": "reflexion",
+  "model": "qwen2.5-coder:7b",
+  "llm_base_url": "http://host.docker.internal:11434/v1",
+  "seed": 1,
+  "max_iterations": 3,
+  "exec_timeout_ms": 10000,
+  "num_problems": 20,
+  "task_ids": [
+    "HumanEval/0",
+    "HumanEval/1",
+    "HumanEval/2",
+    "HumanEval/3",
+    "HumanEval/4",
+    "HumanEval/5",
+    "HumanEval/6",
+    "HumanEval/7",
+    "HumanEval/8",
+    "HumanEval/9",
+    "HumanEval/10",
+    "HumanEval/11",
+    "HumanEval/12",
+    "HumanEval/13",
+    "HumanEval/14",
+    "HumanEval/15",
+    "HumanEval/16",
+    "HumanEval/17",
+    "HumanEval/18",
+    "HumanEval/19"
+  ],
+  "started_at": "2026-12-15T17:27:08.039Z"
+}

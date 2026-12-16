@@ -4,13 +4,15 @@
  *   npm run experiment -- --strategy reflexion --seeds 0,1,2 --max-iters 5
  *
  * Options:
- *   --strategy <name>     baseline | reflexion          (default: baseline)
+ *   --strategy <name>     baseline | reflexion | reflexion-best (default: baseline)
  *   --seeds <list>        comma-separated, one run each (default: SEED from .env, else 0)
  *   --limit <n>           only the first n problems     (default: all 164)
  *   --tasks <ids>         comma-separated task ids, e.g. HumanEval/0,HumanEval/5
  *   --max-iters <n>       Reflexion iterations          (default: 5)
  *   --exec-timeout <ms>   time limit for the hidden-test run (default: 10000)
  *   --llm-timeout <ms>    time limit per LLM request    (default: 120000)
+ *   --temperature <t>     sampling temperature for all LLM calls (default 0 = greedy).
+ *                         When t != 0, "_t<t>" is added to the results folder name.
  *   --run-name <name>     suffix for the results folder
  *
  * Results go to results/<strategy>_<model>_seed<seed>[_<run-name>]/.
@@ -36,6 +38,7 @@ const { values } = parseArgs({
     "max-iters": { type: "string", default: "5" },
     "exec-timeout": { type: "string", default: "10000" },
     "llm-timeout": { type: "string", default: "120000" },
+    temperature: { type: "string", default: "0" },
     "run-name": { type: "string" },
   },
 });
@@ -47,6 +50,11 @@ if (!strategy) {
 }
 
 const seeds = values.seeds ? values.seeds.split(",").map((s) => toInt(s, "--seeds")) : [defaultSeed()];
+const temperature = Number.parseFloat(values.temperature);
+if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
+  console.error(`--temperature must be a number between 0 and 2, got "${values.temperature}"`);
+  process.exit(1);
+}
 const config = loadLlmConfig();
 const allProblems = await loadHumanEval();
 const problems = selectProblems(allProblems, {
@@ -60,7 +68,7 @@ if (problems.length === 0) {
 
 const passRates: number[] = [];
 for (const seed of seeds) {
-  const runId = [strategy.name, slug(config.model), `seed${seed}`, values["run-name"]].filter(Boolean).join("_");
+  const runId = [strategy.name, slug(config.model), `seed${seed}`, temperature !== 0 ? `t${temperature}` : undefined, values["run-name"]].filter(Boolean).join("_");
   console.log(`\n=== ${runId}: ${problems.length} problems ===`);
 
   // A fresh client per seed, so token counts are per run.
@@ -74,6 +82,7 @@ for (const seed of seeds) {
       llmBaseUrl: config.baseUrl,
       seed,
       maxIterations: toInt(values["max-iters"], "--max-iters"),
+      temperature,
       execTimeoutMs: toInt(values["exec-timeout"], "--exec-timeout"),
     });
     passRates.push(summary.pass_at_1);

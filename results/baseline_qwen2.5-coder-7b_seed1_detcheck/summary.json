@@ -1,0 +1,16 @@
+{
+  "run_id": "baseline_qwen2.5-coder-7b_seed1_detcheck",
+  "strategy": "baseline",
+  "model": "qwen2.5-coder:7b",
+  "seed": 1,
+  "num_problems": 20,
+  "num_passed": 19,
+  "pass_at_1": 0.95,
+  "num_solve_errors": 0,
+  "mean_iterations": 1,
+  "llm_calls": 20,
+  "prompt_tokens": 2849,
+  "completion_tokens": 2704,
+  "total_solve_ms": 108414,
+  "updated_at": "2026-12-15T17:27:06.479Z"
+}

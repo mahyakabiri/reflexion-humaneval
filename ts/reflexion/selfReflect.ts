@@ -15,6 +15,8 @@ export interface ReflectionInput {
   seed: number;
   /** Ablation, not in the paper. Default false. */
   testsMayBeWrong?: boolean;
+  /** Sampling temperature. Default 0. */
+  temperature?: number;
 }
 
 const SYSTEM_PROMPT =
@@ -52,7 +54,7 @@ export function buildReflectionMessages(input: ReflectionInput): ChatMessage[] {
 /** Returns the reflection text (prose only). */
 export async function selfReflect(input: ReflectionInput, llm: LlmClient): Promise<string> {
   const reply = await llm.chat(buildReflectionMessages(input), {
-    temperature: 0,
+    temperature: input.temperature ?? 0,
     seed: input.seed,
     maxTokens: 400,
   });

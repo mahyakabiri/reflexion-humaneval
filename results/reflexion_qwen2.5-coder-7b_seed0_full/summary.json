@@ -3,14 +3,14 @@
   "strategy": "reflexion",
   "model": "qwen2.5-coder:7b",
   "seed": 0,
-  "num_problems": 67,
-  "num_passed": 64,
-  "pass_at_1": 0.9552238805970149,
+  "num_problems": 164,
+  "num_passed": 149,
+  "pass_at_1": 0.9085365853658537,
   "num_solve_errors": 0,
-  "mean_iterations": 1.5671641791044777,
-  "llm_calls": 207,
-  "prompt_tokens": 77983,
-  "completion_tokens": 22880,
-  "total_solve_ms": 1456633,
-  "updated_at": "2026-12-15T16:53:17.734Z"
+  "mean_iterations": 1.7073170731707317,
+  "llm_calls": 557,
+  "prompt_tokens": 229768,
+  "completion_tokens": 56526,
+  "total_solve_ms": 3201517,
+  "updated_at": "2026-12-15T17:22:27.235Z"
 }

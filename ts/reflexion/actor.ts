@@ -22,6 +22,8 @@ export interface ActorInput {
   /** Reflections from memory. */
   reflections: string[];
   seed: number;
+  /** Sampling temperature. Default 0. */
+  temperature?: number;
 }
 
 /** Same as the baseline system prompt (ts/strategies/baseline.ts). */
@@ -71,7 +73,7 @@ export function buildActorMessages(input: ActorInput): ChatMessage[] {
 /** Calls the LLM and returns Python code (the complete function, usually). */
 export async function generateImplementation(input: ActorInput, llm: LlmClient): Promise<string> {
   const reply = await llm.chat(buildActorMessages(input), {
-    temperature: 0,
+    temperature: input.temperature ?? 0,
     seed: input.seed,
     maxTokens: 1024,
   });

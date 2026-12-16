@@ -6,7 +6,7 @@ import type { ChatMessage, LlmClient } from "../llm/client.ts";
 import { buildActorMessages } from "./actor.ts";
 import { formatFeedback, internalScore } from "./evaluator.ts";
 import type { ReflexionTrace } from "./loop.ts";
-import { reflexionStrategy } from "./loop.ts";
+import { reflexionBestStrategy, reflexionStrategy } from "./loop.ts";
 import { ReflexionMemory } from "./memory.ts";
 import { stripCode } from "./selfReflect.ts";
 
@@ -44,7 +44,7 @@ function scriptedLlm(script: { tests: string; actor: string[]; reflection: strin
   return { llm: llm as unknown as LlmClient, calls };
 }
 
-const ctxFor = (llm: LlmClient, maxIterations = 3) => ({ llm, seed: 0, maxIterations, log: () => {} });
+const ctxFor = (llm: LlmClient, maxIterations = 3, temperature = 0) => ({ llm, seed: 0, maxIterations, temperature, log: () => {} });
 
 // ---- memory ---------------------------------------------------------------
 
@@ -135,4 +135,32 @@ test("loop: stops after maxIterations when it never passes", async () => {
   assert.equal(result.iterations, 2);
   assert.equal(trace.stop_reason, "max_iterations");
   assert.deepEqual(calls, ["testgen", "actor", "reflect", "actor"]);
+});
+
+test("reflexion-best returns the best-scoring attempt, reflexion returns the last", async () => {
+  const script = {
+    tests: "```python\nassert add(2, 2) == 4\n```",
+    // trial 1 passes the docstring test add(1, 2) == 3 (1/2), trial 2 passes none (0/2)
+    actor: ["```python\ndef add(a, b):\n    return 3\n```", "```python\ndef add(a, b):\n    return 0\n```"],
+    reflection: "Wrong.",
+  };
+  const last = await reflexionStrategy.solve(problem, ctxFor(scriptedLlm(script).llm, 2));
+  const best = await reflexionBestStrategy.solve(problem, ctxFor(scriptedLlm(script).llm, 2));
+  assert.match(last.code, /return 0/);
+  assert.match(best.code, /return 3/);
+  assert.equal((best.trace as ReflexionTrace).best_trial, 1);
+});
+
+test("every LLM call of the loop uses ctx.temperature", async () => {
+  const temps: (number | undefined)[] = [];
+  const replies = ["```python\nassert add(2, 2) == 4\n```", "```python\ndef add(a, b):\n    return 0\n```", "Wrong.", "```python\ndef add(a, b):\n    return a + b\n```"];
+  let i = 0;
+  const llm = {
+    async chat(_messages: ChatMessage[], options: { temperature?: number } = {}) {
+      temps.push(options.temperature);
+      return { content: replies[Math.min(i++, replies.length - 1)]!, promptTokens: 0, completionTokens: 0, latencyMs: 0 };
+    },
+  } as unknown as LlmClient;
+  await reflexionStrategy.solve(problem, ctxFor(llm, 2, 0.2));
+  assert.deepEqual(temps, [0.2, 0.2, 0.2, 0.2]); // testgen, actor, reflect, actor
 });

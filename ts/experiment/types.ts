@@ -11,6 +11,8 @@ import type { LlmClient } from "../llm/client.ts";
 export interface SolveContext {
   llm: LlmClient;
   seed: number;
+  /** Sampling temperature for every LLM call of the strategy (0 = greedy, deterministic). */
+  temperature: number;
   /** Max Reflexion iterations (the paper uses a small number of trials). Ignored by the baseline. */
   maxIterations: number;
   /** Prints a line prefixed with the task id. */

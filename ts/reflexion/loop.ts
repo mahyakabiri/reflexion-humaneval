@@ -23,7 +23,8 @@
  */
 import type { AssertionsRunResult } from "../exec/pythonExecutor.ts";
 import { runAssertions } from "../exec/pythonExecutor.ts";
-import type { Strategy } from "../experiment/types.ts";
+import type { HumanEvalProblem } from "../data/humaneval.ts";
+import type { SolveContext, SolveResult, Strategy } from "../experiment/types.ts";
 import { generateImplementation } from "./actor.ts";
 import { formatFeedback, internalScore } from "./evaluator.ts";
 import { DEFAULT_MEMORY_CAPACITY, ReflexionMemory } from "./memory.ts";
@@ -53,71 +54,97 @@ export interface ReflexionTrace {
   trials: TrialTrace[];
 }
 
-export const reflexionStrategy: Strategy = {
-  name: "reflexion",
+export interface ReflexionOptions {
+  /** Strategy name, used in result folder names. */
+  name: string;
+  /**
+   * Which attempt to return. "last" = as in the paper (default).
+   * "best" = ablation: the trial with the highest internal-test pass
+   * fraction (ties: the earliest such trial).
+   */
+  returnAttempt: "last" | "best";
+}
 
-  async solve(problem, ctx) {
-    const maxIterations = Math.max(1, ctx.maxIterations);
-    const memory = new ReflexionMemory(DEFAULT_MEMORY_CAPACITY);
+/** Builds a Reflexion strategy; the two exported variants differ only in returnAttempt. */
+export function makeReflexionStrategy(options: ReflexionOptions): Strategy {
+  return {
+    name: options.name,
+    solve: (problem, ctx) => solveReflexion(problem, ctx, options),
+  };
+}
 
-    // 1. Self-written tests: the only evaluation signal inside the loop.
-    const tests = await generateInternalTests(problem, ctx.llm, { seed: ctx.seed, maxTests: DEFAULT_MAX_TESTS });
-    ctx.log(`internal tests: ${tests.length}`);
+/** The paper's version: returns the last attempt. */
+export const reflexionStrategy: Strategy = makeReflexionStrategy({ name: "reflexion", returnAttempt: "last" });
 
-    // 2. First attempt (same prompt as the baseline).
-    let code = await generateImplementation({ problem, reflections: [], seed: ctx.seed }, ctx.llm);
+/** Ablation: returns the attempt that scored best on the internal tests. */
+export const reflexionBestStrategy: Strategy = makeReflexionStrategy({ name: "reflexion-best", returnAttempt: "best" });
 
-    const trace: ReflexionTrace = {
-      internal_tests: tests,
-      memory_capacity: memory.capacity,
-      stop_reason: "max_iterations",
-      best_trial: 1,
-      trials: [],
-    };
+async function solveReflexion(
+  problem: HumanEvalProblem,
+  ctx: SolveContext,
+  options: ReflexionOptions,
+): Promise<SolveResult> {
+  const maxIterations = Math.max(1, ctx.maxIterations);
+  const memory = new ReflexionMemory(DEFAULT_MEMORY_CAPACITY);
 
-    // Without internal tests there is nothing to reflect on: keep trial 1.
-    if (tests.length === 0) {
-      trace.stop_reason = "no_internal_tests";
-      trace.trials.push({ trial: 1, code, internal_passed: 0, internal_total: 0, feedback: "", failed_tests: [] });
-      return { code, iterations: 1, trace };
+  // 1. Self-written tests: the only evaluation signal inside the loop.
+  const tests = await generateInternalTests(problem, ctx.llm, { seed: ctx.seed, maxTests: DEFAULT_MAX_TESTS, temperature: ctx.temperature });
+  ctx.log(`internal tests: ${tests.length}`);
+
+  // 2. First attempt (same prompt as the baseline).
+  let code = await generateImplementation({ problem, reflections: [], seed: ctx.seed, temperature: ctx.temperature }, ctx.llm);
+
+  const trace: ReflexionTrace = {
+    internal_tests: tests,
+    memory_capacity: memory.capacity,
+    stop_reason: "max_iterations",
+    best_trial: 1,
+    trials: [],
+  };
+
+  // Without internal tests there is nothing to reflect on: keep trial 1.
+  if (tests.length === 0) {
+    trace.stop_reason = "no_internal_tests";
+    trace.trials.push({ trial: 1, code, internal_passed: 0, internal_total: 0, feedback: "", failed_tests: [] });
+    return { code, iterations: 1, trace };
+  }
+
+  let bestScore = -1;
+  for (let t = 1; t <= maxIterations; t++) {
+    // 3. Evaluator: run the internal tests and turn them into text.
+    const run = await runAssertions(problem, code, tests);
+    const feedback = formatFeedback(run);
+    const trial = toTrialTrace(t, code, run, feedback);
+    trace.trials.push(trial);
+
+    const score = internalScore(run);
+    if (score > bestScore) {
+      bestScore = score;
+      trace.best_trial = t;
     }
+    ctx.log(`trial ${t}: internal ${trial.internal_passed}/${trial.internal_total}`);
 
-    let bestScore = -1;
-    for (let t = 1; t <= maxIterations; t++) {
-      // 3. Evaluator: run the internal tests and turn them into text.
-      const run = await runAssertions(problem, code, tests);
-      const feedback = formatFeedback(run);
-      const trial = toTrialTrace(t, code, run, feedback);
-      trace.trials.push(trial);
-
-      const score = internalScore(run);
-      if (score > bestScore) {
-        bestScore = score;
-        trace.best_trial = t;
-      }
-      ctx.log(`trial ${t}: internal ${trial.internal_passed}/${trial.internal_total}`);
-
-      if (run.allPassed) {
-        trace.stop_reason = "passed_internal";
-        break;
-      }
-      if (t === maxIterations) break;
-
-      // 4. Self-reflection on the failure, stored in long-term memory.
-      const reflection = await selfReflect({ problem, code, feedback, seed: ctx.seed }, ctx.llm);
-      trial.reflection = reflection;
-      memory.add(reflection);
-
-      // 5. Actor tries again with short-term (code + feedback) and long-term (reflections) memory.
-      code = await generateImplementation(
-        { problem, previousCode: code, feedback, reflections: memory.getReflections(), seed: ctx.seed },
-        ctx.llm,
-      );
+    if (run.allPassed) {
+      trace.stop_reason = "passed_internal";
+      break;
     }
+    if (t === maxIterations) break;
 
-    return { code, iterations: trace.trials.length, trace };
-  },
-};
+    // 4. Self-reflection on the failure, stored in long-term memory.
+    const reflection = await selfReflect({ problem, code, feedback, seed: ctx.seed, temperature: ctx.temperature }, ctx.llm);
+    trial.reflection = reflection;
+    memory.add(reflection);
+
+    // 5. Actor tries again with short-term (code + feedback) and long-term (reflections) memory.
+    code = await generateImplementation(
+      { problem, previousCode: code, feedback, reflections: memory.getReflections(), seed: ctx.seed, temperature: ctx.temperature },
+      ctx.llm,
+    );
+  }
+
+  const finalCode = options.returnAttempt === "best" ? trace.trials[trace.best_trial - 1]!.code : code;
+  return { code: finalCode, iterations: trace.trials.length, trace };
+}
 
 /** Compact, JSON-friendly record of one trial. */
 function toTrialTrace(trial: number, code: string, run: AssertionsRunResult, feedback: string): TrialTrace {

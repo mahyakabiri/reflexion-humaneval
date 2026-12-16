@@ -21,7 +21,7 @@ export const baselineStrategy: Strategy = {
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: problem.prompt },
       ],
-      { temperature: 0, seed: ctx.seed, maxTokens: 1024 },
+      { temperature: ctx.temperature, seed: ctx.seed, maxTokens: 1024 },
     );
     return { code: extractPythonCode(reply.content), iterations: 1, trace: { raw_reply: reply.content } };
   },

@@ -1,9 +1,10 @@
-# Reflexion core: written by Mahya
+# Reflexion core
 
-Everything in this folder is the **method** of the paper, so per the CMP5103
-course rule it is implemented by Mahya herself. Claude only left empty
-signatures with `TODO(Mahya)` markers. Change any signature you like; the only
-fixed contract is `Strategy` in `ts/experiment/types.ts`, which the runner calls.
+Everything in this folder is the **method** of the paper. Mahya asked Claude
+to write it (the CMP5103 instructor allows AI-written code), and she reviews
+it and fixes or requests fixes. This must be declared in the report's AI-use
+section. The only fixed contract is `Strategy` in `ts/experiment/types.ts`,
+which the runner calls.
 
 | File | Paper component |
 |---|---|
@@ -13,6 +14,7 @@ fixed contract is `Strategy` in `ts/experiment/types.ts`, which the runner calls
 | `selfReflect.ts` | Self-Reflection model: verbal feedback on a failed attempt |
 | `memory.ts` | Long-term memory of reflections |
 | `loop.ts` | The Reflexion loop (Algorithm 1), exported as `reflexionStrategy` |
+| `*.test.ts` | Unit tests with a fake LLM (`npm test`) |
 
 Infrastructure you can call from here (already written, in TypeScript):
 
