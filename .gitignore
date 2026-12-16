@@ -9,7 +9,13 @@ __pycache__/
 
 # caches / large outputs
 .cache/
-results/**/*.jsonl
+# Per-problem traces (results.jsonl) are tracked for the runs used in the report.
+# Only the throwaway test runs stay ignored.
+results/*_smoke/*.jsonl
+results/*_check/*.jsonl
+results/*_seedcheck/*.jsonl
+results/*_try/*.jsonl
+results/baseline_qwen2.5-coder-7b_seed0/*.jsonl
 !results/.gitkeep
 
 # OS / editor

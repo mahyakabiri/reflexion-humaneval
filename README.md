@@ -85,7 +85,7 @@ Each run writes `results/<strategy>_<model>_seed<n>[_t<temperature>][_<run-name>
 
 - `config.json`: settings of the run
 - `summary.json`: pass@1, LLM calls, tokens, time
-- `results.jsonl`: one line per problem. For Reflexion it contains the full trace: internal tests, and per trial the code, the test results, the feedback and the reflection. (These files are ignored by git, so they exist only where the experiments were run.)
+- `results.jsonl`: one line per problem. For Reflexion it contains the full trace: internal tests, and per trial the code, the test results, the feedback and the reflection. The traces of the runs used in the report are in the repository; those of short test runs are ignored by git.
 
 `results/logs/` has the console logs of the full runs.
 
