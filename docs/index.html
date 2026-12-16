@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reflexion on HumanEval</title>
+<meta name="description" content="A reproduction of Reflexion (Shinn et al., 2023) on HumanEval with a local 7B code model. CMP5103 Artificial Intelligence, Bahçeşehir University.">
+<style>
+  :root {
+    --bg: #fbfaf8;
+    --surface: #ffffff;
+    --text: #1d1d1f;
+    --muted: #5f6368;
+    --border: #e4e1dc;
+    --accent: #2f5d8a;
+    --code-bg: #f3f1ed;
+    --c-base: #9aa3ad;
+    --c-last: #c98a3c;
+    --c-best: #2f7d5b;
+    --bad: #b3261e;
+    --good: #2f7d5b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a;
+      --surface: #1e2024;
+      --text: #ececec;
+      --muted: #a4a9b0;
+      --border: #33363c;
+      --accent: #8db8e3;
+      --code-bg: #26292e;
+      --c-base: #7d8691;
+      --c-last: #d9a35e;
+      --c-best: #5cb88d;
+      --bad: #f28b82;
+      --good: #5cb88d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --surface: #1e2024; --text: #ececec; --muted: #a4a9b0; --border: #33363c;
+    --accent: #8db8e3; --code-bg: #26292e; --c-base: #7d8691; --c-last: #d9a35e; --c-best: #5cb88d;
+    --bad: #f28b82; --good: #5cb88d;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.65 Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
+  h1, h2, h3, .sans, table, figcaption, nav, .kpi, .note {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.3rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p { margin: 0 0 14px; }
+  a { color: var(--accent); }
+  .byline { color: var(--muted); font-size: 0.92rem; margin-bottom: 28px; }
+  nav { font-size: 0.88rem; color: var(--muted); margin: 0 0 32px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  nav a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--border); }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi .v { font-size: 1.6rem; font-weight: 650; line-height: 1.1; }
+  .kpi .l { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .abstract { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 8px 0 6px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hl td { font-weight: 650; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  figure { margin: 22px 0; }
+  figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: var(--text); }
+  svg .muted { fill: var(--muted); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; margin: 8px 0 14px; }
+  .note { font-size: 0.85rem; color: var(--muted); }
+  .bad { color: var(--bad); font-weight: 600; }
+  .good { color: var(--good); font-weight: 600; }
+  .case { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .case h3 { margin-top: 0; }
+  ol, ul { padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  footer { margin-top: 56px; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px; }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    h1 { font-size: 1.6rem; }
+    .kpis { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Reflexion on HumanEval: a reproduction with a 7B code model</h1>
+<div class="byline sans">Mahya · CMP5103 Artificial Intelligence · Bahçeşehir University · December 2026<br>
+Code and run summaries: <a href="https://github.com/mahyakabiri/reflexion-humaneval">github.com/mahyakabiri/reflexion-humaneval</a></div>
+
+<nav>
+  <a href="#summary">Summary</a><a href="#background">Background</a><a href="#method">Method</a>
+  <a href="#setup">Setup</a><a href="#results">Results</a><a href="#analysis">Analysis</a>
+  <a href="#limitations">Limitations</a><a href="#conclusion">Conclusion</a><a href="#reproduce">Reproduce</a>
+</nav>
+
+<section id="summary">
+<div class="kpis">
+  <div class="kpi"><div class="v">88.2%</div><div class="l">Baseline pass@1<br>(temperature 0.2, 3 seeds, ± 0.4)</div></div>
+  <div class="kpi"><div class="v">88.2%</div><div class="l">Reflexion as in the paper<br>(temperature 0.2, 3 seeds, ± 1.8)</div></div>
+  <div class="kpi"><div class="v" style="color:var(--c-best)">90.7%</div><div class="l">Reflexion, return best attempt<br>(temperature 0.2, 3 seeds, ± 0.9)</div></div>
+</div>
+<div class="abstract">
+<p><strong class="sans">Summary.</strong> We re-implemented Reflexion (Shinn et al., 2023) for Python code generation and evaluated it on all 164 HumanEval problems with a local open model, <code>qwen2.5-coder:7b</code>. In its original form, Reflexion did <em>not</em> improve on a strong single-call baseline: 88.2&nbsp;% ± 1.8 versus 88.2&nbsp;% ± 0.4 over three sampled runs. The cause is the agent's own unit tests: about 5&nbsp;% of them are wrong, and the loop then "repairs" correct code until it matches a wrong test. A small change, returning the attempt with the highest internal test score instead of the last attempt, removes most of this damage and gives a consistent gain: 92.7&nbsp;% versus 88.4&nbsp;% with greedy decoding (exact McNemar p = 0.039) and 90.7&nbsp;% ± 0.9 with sampling.</p>
+</div>
+</section>
+
+<section id="background">
+<h2>1. Background</h2>
+<p>Reflexion is a way to let a language-model agent learn from failure without changing its weights. After a failed attempt, the agent writes a short natural-language reflection on what went wrong. The reflection is stored in memory and given to the agent on the next attempt, so the feedback acts as "verbal reinforcement". For programming, the paper reports 91&nbsp;% pass@1 on HumanEval with GPT-4, against 80&nbsp;% for GPT-4 alone.</p>
+<p>A key detail for code: the agent is not allowed to see the hidden benchmark tests. It first writes its own unit tests from the function signature and docstring, and those internal tests are the only feedback signal inside the loop. This project asks whether the method still helps with a small, local 7B model, and what limits it.</p>
+</section>
+
+<section id="method">
+<h2>2. Method</h2>
+<p>We implemented Algorithm 1 of the paper with five components, all calling the same LLM with different prompts.</p>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="Reflexion loop diagram">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+    </marker>
+  </defs>
+  <g font-size="13">
+    <rect x="10" y="30" width="130" height="54" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="75" y="53" text-anchor="middle" font-weight="600">Test generator</text>
+    <text x="75" y="71" text-anchor="middle" class="muted" font-size="11">≤ 6 asserts</text>
+
+    <rect x="190" y="30" width="130" height="54" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="255" y="53" text-anchor="middle" font-weight="600">Actor</text>
+    <text x="255" y="71" text-anchor="middle" class="muted" font-size="11">writes the code</text>
+
+    <rect x="370" y="30" width="130" height="54" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="435" y="53" text-anchor="middle" font-weight="600">Evaluator</text>
+    <text x="435" y="71" text-anchor="middle" class="muted" font-size="11">runs internal tests</text>
+
+    <rect x="560" y="30" width="150" height="54" rx="8" fill="var(--surface)" stroke="var(--c-best)"/>
+    <text x="635" y="53" text-anchor="middle" font-weight="600">Return code</text>
+    <text x="635" y="71" text-anchor="middle" class="muted" font-size="11">all pass or 3 trials</text>
+
+    <rect x="370" y="170" width="130" height="54" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="435" y="193" text-anchor="middle" font-weight="600">Self-reflection</text>
+    <text x="435" y="211" text-anchor="middle" class="muted" font-size="11">why did it fail?</text>
+
+    <rect x="190" y="170" width="130" height="54" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="255" y="193" text-anchor="middle" font-weight="600">Memory</text>
+    <text x="255" y="211" text-anchor="middle" class="muted" font-size="11">last 3 reflections</text>
+  </g>
+  <g stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+    <path d="M140 57 H186"/>
+    <path d="M320 57 H366"/>
+    <path d="M500 57 H556"/>
+    <path d="M435 84 V166"/>
+    <path d="M370 197 H324"/>
+    <path d="M255 170 V88"/>
+  </g>
+  <g font-size="11" class="muted">
+    <text x="528" y="48" text-anchor="middle">pass</text>
+    <text x="443" y="130">fail</text>
+    <text x="263" y="130">next trial</text>
+  </g>
+</svg>
+<figcaption>Figure 1. The Reflexion loop as implemented. The hidden HumanEval tests are only used afterwards, to score the returned code.</figcaption>
+</figure>
+
+<div class="scroll">
+<table>
+<thead><tr><th>Component</th><th>What it does in this implementation</th></tr></thead>
+<tbody>
+<tr><td>Test generator</td><td>Turns the docstring examples (<code>&gt;&gt;&gt; f(x)</code>) into asserts, then asks the LLM for more one-line asserts using only inputs the docstring allows. Keeps at most 6. Float results are compared with a 1e-6 tolerance.</td></tr>
+<tr><td>Actor</td><td>Trial 1 uses exactly the baseline prompt. Later trials also see the previous code, its test results and the stored reflections.</td></tr>
+<tr><td>Evaluator</td><td>Runs every internal assert separately in a sandboxed Python process and writes feedback in the paper's format ("Tests passed / Tests failed", with the actual output).</td></tr>
+<tr><td>Self-reflection</td><td>Given the code and the feedback, writes a few sentences on why it is wrong and what to change. No code is stored.</td></tr>
+<tr><td>Memory</td><td>Bounded FIFO of the last 3 reflections (long-term memory). The last code and feedback are the short-term memory.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Our modification: return the best attempt</h3>
+<p>The paper returns the last attempt. We also test a variant that returns the attempt with the highest fraction of passed internal tests (ties go to the earliest attempt). Nothing else changes: the trajectory, the prompts and the number of LLM calls are identical, only the returned code differs.</p>
+</section>
+
+<section id="setup">
+<h2>3. Experimental setup</h2>
+<div class="scroll">
+<table>
+<tbody>
+<tr><th>Benchmark</th><td>HumanEval, all 164 problems; final score on the hidden tests</td></tr>
+<tr><th>Model</th><td><code>qwen2.5-coder:7b</code> (Q4_K_M) through Ollama, on an Apple M1 Pro GPU</td></tr>
+<tr><th>Metric</th><td>pass@1 (one final program per problem)</td></tr>
+<tr><th>Baseline</th><td>One LLM call per problem, same prompt as Reflexion's first trial</td></tr>
+<tr><th>Reflexion</th><td>Max 3 trials, 6 internal tests, memory of 3 reflections</td></tr>
+<tr><th>Decoding</th><td>Temperature 0 (greedy, deterministic), and temperature 0.2 with seeds 0, 1, 2</td></tr>
+<tr><th>Sandbox</th><td>Docker container, non-root user, 3 s per internal test, 10 s for the hidden tests</td></tr>
+<tr><th>Statistics</th><td>Paired over problems: exact McNemar test and a 95&nbsp;% bootstrap interval for the pass@1 difference (10 000 resamples)</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Why two temperatures: with temperature 0 the model always picks the most likely token, so repeating a run with another seed gives byte-identical output (we checked this on 20 problems for both strategies). Temperature 0.2 makes the runs differ, so mean ± standard deviation over seeds becomes meaningful.</p>
+</section>
+
+<section id="results">
+<h2>4. Results</h2>
+
+<figure>
+<svg viewBox="0 0 720 330" role="img" aria-label="pass@1 bar chart">
+  <g font-size="12">
+    <!-- axis: y from 84% (y=280) to 94% (y=40); 24 px per point -->
+    <g class="muted" font-size="11" text-anchor="end">
+      <text x="52" y="284">84%</text><text x="52" y="236">86%</text><text x="52" y="188">88%</text>
+      <text x="52" y="140">90%</text><text x="52" y="92">92%</text><text x="52" y="44">94%</text>
+    </g>
+    <g stroke="var(--border)" stroke-width="1">
+      <line x1="60" y1="280" x2="710" y2="280"/><line x1="60" y1="232" x2="710" y2="232"/>
+      <line x1="60" y1="184" x2="710" y2="184"/><line x1="60" y1="136" x2="710" y2="136"/>
+      <line x1="60" y1="88" x2="710" y2="88"/><line x1="60" y1="40" x2="710" y2="40"/>
+    </g>
+    <!-- Temperature 0 group -->
+    <rect x="95"  y="174.4" width="62" height="105.6" fill="var(--c-base)"/>
+    <rect x="167" y="114.4" width="62" height="165.6" fill="var(--c-last)"/>
+    <rect x="239" y="71.2"  width="62" height="208.8" fill="var(--c-best)"/>
+    <text x="126" y="166" text-anchor="middle" font-weight="600">88.4</text>
+    <text x="198" y="106" text-anchor="middle" font-weight="600">90.9</text>
+    <text x="270" y="63"  text-anchor="middle" font-weight="600">92.7</text>
+    <text x="198" y="306" text-anchor="middle">Temperature 0 (1 run)</text>
+    <!-- Temperature 0.2 group (means, ± std) -->
+    <rect x="420" y="179.2" width="62" height="100.8" fill="var(--c-base)"/>
+    <rect x="492" y="179.2" width="62" height="100.8" fill="var(--c-last)"/>
+    <rect x="564" y="119.2" width="62" height="160.8" fill="var(--c-best)"/>
+    <g stroke="var(--text)" stroke-width="1.5">
+      <line x1="451" y1="169.6" x2="451" y2="188.8"/><line x1="445" y1="169.6" x2="457" y2="169.6"/><line x1="445" y1="188.8" x2="457" y2="188.8"/>
+      <line x1="523" y1="136" x2="523" y2="222.4"/><line x1="517" y1="136" x2="529" y2="136"/><line x1="517" y1="222.4" x2="529" y2="222.4"/>
+      <line x1="595" y1="97.6" x2="595" y2="140.8"/><line x1="589" y1="97.6" x2="601" y2="97.6"/><line x1="589" y1="140.8" x2="601" y2="140.8"/>
+    </g>
+    <text x="451" y="163" text-anchor="middle" font-weight="600">88.2</text>
+    <text x="523" y="130" text-anchor="middle" font-weight="600">88.2</text>
+    <text x="595" y="91" text-anchor="middle" font-weight="600">90.7</text>
+    <text x="523" y="306" text-anchor="middle">Temperature 0.2 (mean ± std, 3 seeds)</text>
+  </g>
+  <g font-size="12" transform="translate(72,8)">
+    <rect width="12" height="12" fill="var(--c-base)"/><text x="18" y="11">Baseline</text>
+    <rect x="100" width="12" height="12" fill="var(--c-last)"/><text x="118" y="11">Reflexion (return last, as in the paper)</text>
+    <rect x="390" width="12" height="12" fill="var(--c-best)"/><text x="408" y="11">Reflexion (return best attempt)</text>
+  </g>
+</svg>
+<figcaption>Figure 2. pass@1 on all 164 HumanEval problems. The y-axis starts at 84&nbsp;%. Error bars are one standard deviation over seeds 0, 1, 2.</figcaption>
+</figure>
+
+<h3>Temperature 0 (deterministic)</h3>
+<div class="scroll">
+<table>
+<thead><tr><th>Strategy</th><th class="n">pass@1</th><th class="n">vs baseline</th><th class="n">McNemar p</th><th class="n">95% CI (points)</th><th class="n">LLM calls</th></tr></thead>
+<tbody>
+<tr><td>Baseline</td><td class="n">88.4% (145)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">164</td></tr>
+<tr><td>Reflexion, return last</td><td class="n">90.9% (149)</td><td class="n">+2.4</td><td class="n">0.344</td><td class="n">[−1.2, +6.1]</td><td class="n">557</td></tr>
+<tr class="hl"><td>Reflexion, return best</td><td class="n">92.7% (152)</td><td class="n">+4.3</td><td class="n">0.039</td><td class="n">[+1.2, +7.9]</td><td class="n">557</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Temperature 0.2 (three seeds)</h3>
+<div class="scroll">
+<table>
+<thead><tr><th>Seed</th><th class="n">Baseline</th><th class="n">Reflexion, last</th><th class="n">McNemar p</th><th class="n">Reflexion, best*</th></tr></thead>
+<tbody>
+<tr><td>0</td><td class="n">88.4%</td><td class="n">90.2%</td><td class="n">0.453</td><td class="n">90.9%</td></tr>
+<tr><td>1</td><td class="n">87.8%</td><td class="n">87.2%</td><td class="n">1.000</td><td class="n">89.6%</td></tr>
+<tr><td>2</td><td class="n">88.4%</td><td class="n">87.2%</td><td class="n">0.774</td><td class="n">91.5%</td></tr>
+<tr class="hl"><td>Mean ± std</td><td class="n">88.2 ± 0.4%</td><td class="n">88.2 ± 1.8%</td><td class="n"></td><td class="n">90.7 ± 0.9%</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">* Computed from the saved traces of the "return last" runs: every trial's code is stored, and the choice of which attempt to return does not influence the trajectory, so this equals a separate run on the same trajectories. At temperature 0 we verified this: a separate "return best" run reproduced all 164 traces exactly and matched the prediction on 164/164 problems.</p>
+
+<p>Reflexion costs about 3.4 times as many LLM calls as the baseline (on average 1.7 trials per problem) and about 6.4 times as many tokens. About 61&nbsp;% of problems stop after trial 1 because all internal tests pass.</p>
+</section>
+
+<section id="analysis">
+<h2>5. Analysis</h2>
+
+<h3>The internal tests are the bottleneck</h3>
+<p>On HumanEval/0–19, 114 of 120 generated tests (95&nbsp;%) agree with the reference solution. The wrong ones are reasoning mistakes of the model, for example expecting <code>how_many_times('ababababa', 'aba') == 3</code> when overlapping matches make it 4. A first version of the test prompt also produced tests outside the specification (negative inputs where the docstring says positive), which we removed by telling the model to respect the docstring's input constraints.</p>
+<p>With greedy decoding, 37 problems ended with code that passes the hidden tests although it never passed all its internal tests. In most of these, the extra trials did no harm. But the loop can also overwrite a correct solution, as the next example shows.</p>
+
+<div class="case">
+<h3>Failure: HumanEval/41, a wrong test "wins"</h3>
+<p>The function should count collisions between <em>n</em> cars driving left and <em>n</em> driving right; the answer is <em>n</em>². The baseline's code returned <code>n * n</code> and was correct. The model's own tests, however, expected <code>car_race_collision(2) == 2</code> and <code>car_race_collision(10) == 10</code>. The reflection followed the tests:</p>
+<pre>"... each car from the left set will only collide with one car from the right set,
+resulting in n collisions. The correct implementation should return n."</pre>
+<p>Trial 2 returned <code>n</code>, passed 5/5 internal tests and <span class="bad">failed</span> the hidden tests. "Return best" cannot save this case, because the wrong code is the best attempt by internal score. In the three sampled runs, some problems that the baseline solved were broken again and again (HumanEval/160 in all three seeds; 41, 116 and 142 in two).</p>
+</div>
+
+<div class="case">
+<h3>Success: HumanEval/39, the feedback loop works</h3>
+<p>The baseline solution imported <code>sympy</code>, which is not installed, so it crashed. Reflexion's first trial had the same code, failed all 6 internal tests with <code>ModuleNotFoundError</code>, and the reflection said so:</p>
+<pre>"The implementation is wrong because it requires the sympy module, which is not
+available in the current environment ... the implementation should be modified to
+use a different method for checking prime numbers."</pre>
+<p>Trial 2 wrote its own primality check, passed 6/6 internal tests and <span class="good">passed</span> the hidden tests. Errors that the internal tests catch reliably (crashes, missing imports, obvious logic bugs) are where Reflexion helps.</p>
+</div>
+
+<h3>Why "return best" helps</h3>
+<p>In almost all problems that use all three trials, the best attempt by internal score is trial 1, which is identical to the baseline's answer. So the modification amounts to: <em>only accept a revised program if it scores better on the internal tests than the earlier one</em>. This keeps the cases Reflexion fixes and avoids most cases where a reflection makes the code worse. At temperature 0 it turned every problem the paper's version broke, except HumanEval/41, back into a pass (HumanEval/122 and 160), and additionally solved HumanEval/121.</p>
+</section>
+
+<section id="limitations">
+<h2>6. Limitations</h2>
+<ul>
+<li><strong>One small model.</strong> All results are for <code>qwen2.5-coder:7b</code>. The paper used GPT-4, which writes better tests and better reflections. Our baseline is already strong (88&nbsp;%), which leaves little room.</li>
+<li><strong>Few trials and seeds.</strong> Three trials per problem and three seeds; with 164 problems, differences of 1–2 points are within noise (the paired tests confirm this for the paper's version).</li>
+<li><strong>"Return best" at temperature 0.2 is computed from traces,</strong> not from separate runs (see the note under the table). At temperature 0 it was confirmed by a separate run.</li>
+<li><strong>Prompts are our own wording,</strong> following the structure described in the paper; small wording changes can move results by a point or two.</li>
+</ul>
+</section>
+
+<section id="conclusion">
+<h2>7. Conclusion</h2>
+<p>We reproduced the Reflexion loop for code generation end to end. With a local 7B model, the method as published does not beat a strong single-call baseline on HumanEval (88.2&nbsp;% vs 88.2&nbsp;% over three seeds), because its feedback comes from self-generated tests, and wrong tests lead the agent to overwrite correct code. Returning the attempt with the best internal score instead of the last attempt fixes most of these cases at no extra cost and gives a consistent gain of about 2–4 points (92.7&nbsp;% vs 88.4&nbsp;%, p = 0.039, with greedy decoding). The quality of the self-generated tests, not the reflection itself, is what limits Reflexion for small models.</p>
+</section>
+
+<section id="reproduce">
+<h2>Reproduce</h2>
+<p>Requires Docker Desktop and Ollama with <code>qwen2.5-coder:7b</code> on the host.</p>
+<pre>cp .env.example .env
+docker compose build
+docker compose run --rm app npm test
+docker compose run --rm app npm run download-data
+docker compose run --rm app npm run experiment -- --strategy baseline --seeds 0
+docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3
+docker compose run --rm app npm run experiment -- --strategy reflexion-best --seeds 0 --max-iters 3
+docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0,1,2 --max-iters 3 --temperature 0.2
+docker compose run --rm app npm run summarize
+docker compose run --rm app npm run compare -- &lt;runA&gt; &lt;runB&gt;</pre>
+<p class="note">Every run writes <code>results/&lt;run&gt;/</code> with its configuration, a summary, and one JSON line per problem including the full trace (internal tests, code, feedback and reflection of every trial).</p>
+</section>
+
+<footer class="sans">
+Reference: N. Shinn, F. Cassano, E. Berman, A. Gopinath, K. Narasimhan, S. Yao. <em>Reflexion: Language Agents with Verbal Reinforcement Learning.</em> NeurIPS 2023. arXiv:2303.11366.<br>
+HumanEval: M. Chen et al. <em>Evaluating Large Language Models Trained on Code.</em> arXiv:2107.03374, 2021.
+</footer>
+
+</main>
+</body>
+</html>
