@@ -1,10 +1,7 @@
 # Reflexion core
 
-Everything in this folder is the **method** of the paper. Mahya asked Claude
-to write it (the CMP5103 instructor allows AI-written code), and she reviews
-it and fixes or requests fixes. This must be declared in the report's AI-use
-section. The only fixed contract is `Strategy` in `ts/experiment/types.ts`,
-which the runner calls.
+Everything in this folder is the **method** of the paper. The only fixed
+contract is `Strategy` in `ts/experiment/types.ts`, which the runner calls.
 
 | File | Paper component |
 |---|---|
