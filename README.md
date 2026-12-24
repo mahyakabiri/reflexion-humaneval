@@ -1,7 +1,7 @@
 # Reflexion on HumanEval: a reproduction
 
 CMP5103 (Artificial Intelligence) semester project, Bahçeşehir University.
-Reproduction of *Reflexion: Language Agents with Verbal Reinforcement Learning* (Shinn et al., 2023) on the HumanEval code generation benchmark, with a local 7B model (`qwen2.5-coder:7b`).
+Reproduction of *Reflexion: Language Agents with Verbal Reinforcement Learning* (Shinn et al., 2023) on the HumanEval code generation benchmark, with local open code models: mainly `qwen2.5-coder:7b`, plus the 3B and 14B models of the same family.
 
 **Report:** [`docs/index.html`](docs/index.html) (published with GitHub Pages).
 
@@ -18,6 +18,10 @@ pass@1 on all 164 HumanEval problems:
 | 7B, temperature 0, reflection told "a test may be wrong" | 88.4% | 89.0% | 90.9% (computed from the saved traces) |
 
 Reflexion as described in the paper does not beat the baseline with any of the three model sizes (3B, 7B, 14B), because the self-written tests are often wrong (13%, 11% and 7% of them). Telling the reflection that a test may be wrong did not help. Returning the best attempt (our exploratory variant, chosen after seeing the first results) was ahead of the baseline in every run. See the report for the method, the analysis, the statistics and the limitations.
+
+## Story page (optional)
+
+`story/` is a small single-page app that presents the same findings as the report in a shorter, visual form (scrolling charts). Every number in it comes from `docs/data/analysis.json`. It is not needed to reproduce or grade the project, and you don't have to build or run it: a built copy is in `docs/story/`, so it opens on GitHub Pages at [mahyakabiri.github.io/reflexion-humaneval/story/](https://mahyakabiri.github.io/reflexion-humaneval/story/). The full report is `docs/report.pdf` (web version: [mahyakabiri.github.io/reflexion-humaneval](https://mahyakabiri.github.io/reflexion-humaneval/)). To run it locally anyway: `cd story && npm install && npm run dev`.
 
 ## Requirements
 
