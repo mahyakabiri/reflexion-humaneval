@@ -112,3 +112,14 @@ body {
 .scroll-reveal {
   opacity: var(--rv-opacity, 1);
 }
+
+/* Hide the browser scrollbar everywhere; scrolling (wheel, touch, keys) still works. */
+html, body, * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
