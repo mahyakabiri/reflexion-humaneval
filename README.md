@@ -9,10 +9,11 @@ Reproduction of *Reflexion: Language Agents with Verbal Reinforcement Learning* 
 
 pass@1 on all 164 HumanEval problems:
 
-| | Baseline | Reflexion (return last, as in the paper) | Reflexion (return best attempt) |
+| | Baseline | Reflexion (return last) | Reflexion (return best attempt) |
 |---|---|---|---|
-| Temperature 0 (1 run) | 88.4% | 90.9% | 92.7% |
-| Temperature 0.2 (seeds 0, 1, 2) | 88.2 ± 0.4% | 88.2 ± 1.8% | 90.7 ± 0.9% (computed from the saved traces) |
+| 7B, temperature 0 (1 run) | 88.4% | 90.9% | 92.7% |
+| 7B, temperature 0.2 (seeds 0, 1, 2) | 88.2 ± 0.4% | 88.2 ± 1.8% | 90.7 ± 0.9% (computed from the saved traces) |
+| 3B, temperature 0 (1 run) | 84.8% | 83.5% | 86.6% (computed from the saved traces) |
 
 Reflexion as described in the paper does not beat the baseline with this model, because about 10% of the self-written tests are wrong. Returning the best attempt (our exploratory variant, chosen after seeing the first results) was ahead of the baseline in every run. See the report for the method, the analysis, the statistics and the limitations.
 
@@ -56,6 +57,10 @@ docker compose run --rm app npm run experiment -- --strategy reflexion-best --se
 # Temperature 0.2, three seeds ("_t0.2" is added to the folder names automatically)
 docker compose run --rm app npm run experiment -- --strategy baseline  --seeds 0,1,2 --temperature 0.2                # ~35 min
 docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0,1,2 --max-iters 3 --temperature 0.2  # ~2.5 h
+
+# Second model, temperature 0 (first: ollama pull qwen2.5-coder:3b; .env is not changed)
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy baseline  --seeds 0 --run-name full                # ~8 min
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3 --run-name full  # ~31 min
 
 # Tables and statistics
 docker compose run --rm app npm run summarize         # every run; mean ± std over seeds per configuration

@@ -181,6 +181,32 @@ const quality = {
   t02: await Promise.all(t02.map((s) => testQuality(s.lastRows, problems, s.baseline))),
 };
 
+// Second model (qwen2.5-coder:3b, temperature 0, seed 0), if its runs exist.
+const MODEL_3B = "qwen2.5-coder-3b";
+const RUNS_3B = { baseline: `baseline_${MODEL_3B}_seed0_full`, last: `reflexion_${MODEL_3B}_seed0_full` };
+async function model3b() {
+  if (!existsSync(join("results", RUNS_3B.last, "results.jsonl"))) return undefined;
+  const rows = await loadRun(RUNS_3B.last);
+  const baseline = outcomes(await loadRun(RUNS_3B.baseline));
+  const last = outcomes(rows);
+  // A problem whose solve failed (e.g. the model looped) has no trace: it counts as failed in every variant.
+  const withTrace = rows.filter((r) => r.trace !== undefined);
+  const best = await bestFromTraces(withTrace, problems);
+  for (const r of rows) if (r.trace === undefined) best.set(r.task_id, r.passed);
+  const baseCode = new Map((await loadRun(RUNS_3B.baseline)).map((r) => [r.task_id, r.code.trim()]));
+  return {
+    runs: RUNS_3B,
+    pass_at_1: { baseline: pass1(baseline), last: pass1(last), best_from_traces: pass1(best) },
+    last_vs_baseline: compare(baseline, last),
+    best_vs_baseline: compare(baseline, best),
+    best_vs_last: compare(last, best),
+    solve_errors: rows.filter((r) => r.solve_error).map((r) => ({ task_id: r.task_id, error: r.solve_error!.slice(0, 160) })),
+    trial1_equals_baseline: withTrace.filter((r) => (r.trace as ReflexionTrace).trials[0]!.code.trim() === baseCode.get(r.task_id)).length,
+    internal_tests: await testQuality(withTrace, problems, baseline),
+    internal_test_signal: internalSignal(withTrace, baseline),
+  };
+}
+
 const ms = (xs: number[]) => {
   const { mean, std } = meanStd(xs);
   return { mean: +(mean * 100).toFixed(2), std: +(std * 100).toFixed(2) };
@@ -216,6 +242,7 @@ const analysis = {
     return { broken, correct_first_attempts_with_wrong_test: exposed, rate: +(broken / exposed).toFixed(4) };
   })(),
   docstring_overlap: docstringOverlap(problemList),
+  model_3b: await model3b(),
   process: await processStats(),
 };
 
@@ -279,11 +306,11 @@ async function processStats() {
  * false negative = a correct program fails some internal test;
  * false positive = all internal tests pass but the hidden tests fail.
  */
-function internalSignal(rows: ProblemRecord[]) {
+function internalSignal(rows: ProblemRecord[], baseline: Outcomes = t0.baseline) {
   const t = (r: ProblemRecord) => r.trace as ReflexionTrace;
   // Trial 1 is the baseline's code (identical on 164/164 at temperature 0),
   // so its hidden-test outcome is the baseline's.
-  const correctFirst = rows.filter((r) => t0.baseline.get(r.task_id) === true);
+  const correctFirst = rows.filter((r) => baseline.get(r.task_id) === true);
   const fn = correctFirst.filter((r) => {
     const first = t(r).trials[0]!;
     return first.internal_passed < first.internal_total;

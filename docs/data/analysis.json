@@ -316,6 +316,121 @@
     "docstring_tests": 165,
     "also_in_hidden_tests": 108
   },
+  "model_3b": {
+    "runs": {
+      "baseline": "baseline_qwen2.5-coder-3b_seed0_full",
+      "last": "reflexion_qwen2.5-coder-3b_seed0_full"
+    },
+    "pass_at_1": {
+      "baseline": 0.8475609756097561,
+      "last": 0.8353658536585366,
+      "best_from_traces": 0.8658536585365854
+    },
+    "last_vs_baseline": {
+      "diff_pts": -1.22,
+      "ci_pts": [
+        -5.49,
+        3.05
+      ],
+      "mcnemar_p": 0.7905,
+      "only_a": [
+        "HumanEval/18",
+        "HumanEval/41",
+        "HumanEval/89",
+        "HumanEval/112",
+        "HumanEval/113",
+        "HumanEval/114",
+        "HumanEval/140",
+        "HumanEval/147"
+      ],
+      "only_b": [
+        "HumanEval/77",
+        "HumanEval/95",
+        "HumanEval/115",
+        "HumanEval/134",
+        "HumanEval/149",
+        "HumanEval/155"
+      ]
+    },
+    "best_vs_baseline": {
+      "diff_pts": 1.83,
+      "ci_pts": [
+        -1.83,
+        5.49
+      ],
+      "mcnemar_p": 0.5078,
+      "only_a": [
+        "HumanEval/41",
+        "HumanEval/112",
+        "HumanEval/113"
+      ],
+      "only_b": [
+        "HumanEval/77",
+        "HumanEval/95",
+        "HumanEval/115",
+        "HumanEval/134",
+        "HumanEval/149",
+        "HumanEval/155"
+      ]
+    },
+    "best_vs_last": {
+      "diff_pts": 3.05,
+      "ci_pts": [
+        0.61,
+        6.1
+      ],
+      "mcnemar_p": 0.0625,
+      "only_a": [],
+      "only_b": [
+        "HumanEval/18",
+        "HumanEval/89",
+        "HumanEval/114",
+        "HumanEval/140",
+        "HumanEval/147"
+      ]
+    },
+    "solve_errors": [
+      {
+        "task_id": "HumanEval/113",
+        "error": "LLM request failed after 4 attempts: LlmHttpError: LLM HTTP 500: {\"error\":{\"message\":\"prediction aborted, token repeat limit reached\",\"type\":\"api_error\",\"param\""
+      }
+    ],
+    "trial1_equals_baseline": 163,
+    "internal_tests": {
+      "tests": 972,
+      "wrong": 127,
+      "docstring_tests": 163,
+      "docstring_wrong": 3,
+      "llm_tests": 809,
+      "llm_wrong": 124,
+      "problems_with_wrong_test": 65,
+      "baseline_solved": 138,
+      "baseline_solved_with_wrong_test": 54,
+      "broken_among_those": [
+        "HumanEval/18",
+        "HumanEval/41",
+        "HumanEval/89",
+        "HumanEval/112",
+        "HumanEval/114",
+        "HumanEval/140",
+        "HumanEval/147"
+      ],
+      "baseline_solved_clean_tests": 84,
+      "broken_among_clean": []
+    },
+    "internal_test_signal": {
+      "false_negative": {
+        "correct_first_attempts": 138,
+        "failing_some_internal_test": 54,
+        "rate": 0.3913
+      },
+      "false_positive": {
+        "all_internal_passed": 94,
+        "hidden_failed": 4,
+        "rate": 0.0426
+      }
+    }
+  },
   "process": {
     "cost_t0": {
       "llm_calls": {
@@ -385,12 +500,12 @@
       "questioning_a_test": 4
     },
     "compute_all_runs": {
-      "runs": 16,
-      "problems_solved": 1571,
-      "llm_calls": 3627,
-      "prompt_tokens": 1344015,
-      "completion_tokens": 370114,
-      "solve_hours": 5.25
+      "runs": 20,
+      "problems_solved": 1909,
+      "llm_calls": 4431,
+      "prompt_tokens": 1655923,
+      "completion_tokens": 465665,
+      "solve_hours": 5.91
     }
   }
 }
