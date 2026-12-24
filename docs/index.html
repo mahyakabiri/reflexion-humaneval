@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reflexion on HumanEval</title>
-<meta name="description" content="A reproduction of Reflexion (Shinn et al., 2023) on HumanEval with a local 7B code model. CMP5103 Artificial Intelligence, Bahçeşehir University.">
+<meta name="description" content="A reproduction of Reflexion (Shinn et al., 2023) on HumanEval with local open code models (qwen2.5-coder 3B, 7B and 14B). CMP5103 Artificial Intelligence, Bahçeşehir University.">
 <style>
   :root {
     --bg: #fbfaf8; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368; --border: #e4e1dc;
@@ -98,7 +98,7 @@
 <body>
 <main>
 
-<h1>Reflexion on HumanEval: a reproduction with a 7B code model</h1>
+<h1>Reflexion on HumanEval: a reproduction with open code models from 3B to 14B</h1>
 <div class="byline sans">Mahya Kabiri · CMP5103 Artificial Intelligence · Bahçeşehir University · December 2026<br>
 Code, run traces and analysis: <a href="https://github.com/mahyakabiri/reflexion-humaneval">github.com/mahyakabiri/reflexion-humaneval</a>
 <span class="print-only">Web version: <a href="https://mahyakabiri.github.io/reflexion-humaneval/">mahyakabiri.github.io/reflexion-humaneval</a></span></div>
@@ -119,7 +119,7 @@ Code, run traces and analysis: <a href="https://github.com/mahyakabiri/reflexion
   <div class="kpi"><div class="v" style="color:var(--c-best)">90.7%</div><div class="l">Reflexion, return best attempt<br>same runs, from traces (± 0.9)</div></div>
 </div>
 
-<p><strong>Question.</strong> Reflexion (Shinn et al., 2023) lets a language-model agent learn from its own failures by writing a short verbal reflection after each failed attempt and reading it on the next one. With GPT-4 the paper reports 91.0% pass@1 on HumanEval against 80.1% for GPT-4 alone. We re-implemented the method and asked whether the gain carries over to a small open model, <code>qwen2.5-coder:7b</code>, running locally.</p>
+<p><strong>Question.</strong> Reflexion (Shinn et al., 2023) lets a language-model agent learn from its own failures by writing a short verbal reflection after each failed attempt and reading it on the next one. With GPT-4 the paper reports 91.0% pass@1 on HumanEval against 80.1% for GPT-4 alone. We re-implemented the method and asked whether the gain carries over to small open models running locally: mainly <code>qwen2.5-coder:7b</code>, checked with the 3B and 14B models of the same family.</p>
 
 <p><strong>Answer: not in its original form.</strong> On all 164 HumanEval problems, Reflexion as described matched but did not beat the single-call baseline: 88.2% ± 1.8 versus 88.2% ± 0.4 over three sampled runs. With greedy decoding it scored 90.9% versus 88.4%, but that difference is not significant (exact McNemar p = 0.34) and it disappeared in two of the three sampled runs. Two other sizes from the same family showed no improvement either: qwen2.5-coder:3b went from 84.8% to 83.5% and qwen2.5-coder:14b from 92.1% to 92.1% (one run each, not significant).</p>
 
@@ -245,7 +245,7 @@ def prime_fib(n: int) -> int:
 <div class="scroll"><table>
 <thead><tr><th>Aspect</th><th>Paper</th><th>This reproduction</th><th>Why</th></tr></thead>
 <tbody>
-<tr><td>Model</td><td>GPT-4 (and GPT-3.5)</td><td><code>qwen2.5-coder:7b</code>, 4-bit quantized, local (Hui et al., 2024)</td><td>No API budget. A local model also makes every run reproducible and free to repeat.</td></tr>
+<tr><td>Model</td><td>GPT-4 (and GPT-3.5)</td><td><code>qwen2.5-coder:7b</code> (also 3B and 14B in Section 5.1), 4-bit quantized, local (Hui et al., 2024)</td><td>No API budget. A local model also makes every run reproducible and free to repeat.</td></tr>
 <tr><td>Test generation</td><td>LLM with chain-of-thought, syntactically valid tests kept, up to 6</td><td>Docstring examples first, then LLM-written one-line asserts with a few-shot prompt, up to 6; floats compared with a 1e-6 tolerance (<code>ts/reflexion/testGen.ts</code>)</td><td>Docstring examples are free and almost always right. A 7B model follows the one-line format more reliably than long chain-of-thought output, and the format is easy to parse. Exact float comparison failed correct code. Side effect: 65% of the docstring-derived tests use inputs that also appear in the hidden tests (allowed, since the docstring is part of the prompt, but it makes our tests stronger).</td></tr>
 <tr><td>Memory</td><td>1 reflection for programming</td><td>Up to 3 (<code>ts/reflexion/memory.ts</code>)</td><td>The paper's general setting is 1–3. With at most 3 trials, at most 2 reflections exist, so the difference only affects trial 3.</td></tr>
 <tr><td>Trials</td><td>Not stated as a number</td><td>At most 3 (<code>--max-iters 3</code>)</td><td>Compute: each extra trial adds LLM calls, and most problems stop after trial 1 or 2.</td></tr>
