@@ -1,6 +1,6 @@
 # Reflexion on HumanEval — scrolling story
 
-A scroll-driven presentation of the report in `../docs/index.html`. Every number is
+A scroll-driven presentation of the report in `../docs/report/index.html`. Every number is
 transcribed from `../docs/data/analysis.json` into `src/data/report.ts`; nothing here is
 estimated or invented, and the exploratory/post-hoc caveats from the report are carried
 into the copy.
@@ -13,6 +13,13 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build      # type-checks (tsc -b) and builds to dist/
 npm run preview    # serve the production build locally
+```
+
+To publish it as the start page of the GitHub Pages site (`docs/`), copy the build into
+`docs/` without touching the report, the PDF or the data:
+
+```bash
+npm run build && rm -rf ../docs/assets && cp dist/index.html ../docs/index.html && cp -R dist/assets ../docs/assets
 ```
 
 This is a standalone Vite app, independent of the repository's TypeScript pipeline at the

@@ -14,7 +14,7 @@ export function FindingTestsBottleneck() {
               Finding 2
             </p>
             <h2 className="font-display text-3xl font-medium leading-tight md:text-4xl">
-              The bottleneck isn&rsquo;t the reflection — it&rsquo;s the tests
+              In our runs, the evidence points to the tests, not the reflection
             </h2>
             <p className="mt-4 text-base leading-relaxed" style={{ color: "var(--c-ink-dim)" }}>
               Reflexion&rsquo;s only signal is unit tests the model writes for itself. On the 7B

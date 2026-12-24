@@ -3,7 +3,7 @@
 CMP5103 (Artificial Intelligence) semester project, Bahçeşehir University.
 Reproduction of *Reflexion: Language Agents with Verbal Reinforcement Learning* (Shinn et al., 2023) on the HumanEval code generation benchmark, with local open code models: mainly `qwen2.5-coder:7b`, plus the 3B and 14B models of the same family.
 
-**Report:** [`docs/index.html`](docs/index.html) (published with GitHub Pages).
+**Report:** [`docs/report.pdf`](docs/report.pdf), web version [`docs/report/index.html`](docs/report/index.html), published with GitHub Pages at [mahyakabiri.github.io/reflexion-humaneval/report/](https://mahyakabiri.github.io/reflexion-humaneval/report/). The site root, [mahyakabiri.github.io/reflexion-humaneval](https://mahyakabiri.github.io/reflexion-humaneval/), shows the story page (below).
 
 ## Results in short
 
@@ -21,7 +21,7 @@ Reflexion as described in the paper does not beat the baseline with any of the t
 
 ## Story page (optional)
 
-`story/` is a small single-page app that presents the same findings as the report in a shorter, visual form (scrolling charts). Every number in it comes from `docs/data/analysis.json`. It is not needed to reproduce or grade the project, and you don't have to build or run it: a built copy is in `docs/story/`, so it opens on GitHub Pages at [mahyakabiri.github.io/reflexion-humaneval/story/](https://mahyakabiri.github.io/reflexion-humaneval/story/). The full report is `docs/report.pdf` (web version: [mahyakabiri.github.io/reflexion-humaneval](https://mahyakabiri.github.io/reflexion-humaneval/)). To run it locally anyway: `cd story && npm install && npm run dev`.
+`story/` is a small single-page app that presents the same findings as the report in a shorter, visual form (scrolling charts). Every number in it comes from `docs/data/analysis.json`. It is not needed to reproduce or grade the project, and you don't have to build or run it: the built page is already in `docs/` (`index.html` and `assets/`), so it is the start page of the GitHub Pages site, [mahyakabiri.github.io/reflexion-humaneval](https://mahyakabiri.github.io/reflexion-humaneval/). The full report is at [/report/](https://mahyakabiri.github.io/reflexion-humaneval/report/) and in `docs/report.pdf`. To run it locally anyway: `cd story && npm install && npm run dev`.
 
 ## Requirements
 
@@ -81,7 +81,7 @@ docker compose run --rm app npm run compare -- baseline_qwen2.5-coder-7b_seed0_f
 docker compose run --rm app npm run analysis          # all numbers + figures of the report (~5 min, no LLM calls)
 ```
 
-`analysis` checks every internal test against the reference solution, computes the "return best" results from the traces, and the paired statistics. It writes `docs/data/analysis.json` and regenerates the figures in `docs/index.html`. It uses the hidden tests, so it is post-hoc analysis, never part of the Reflexion loop.
+`analysis` checks every internal test against the reference solution, computes the "return best" results from the traces, and the paired statistics. It writes `docs/data/analysis.json` and regenerates the figures in `docs/report/index.html`. It uses the hidden tests, so it is post-hoc analysis, never part of the Reflexion loop.
 
 `compare` prints both pass@1 values, the problems where the two runs differ, the exact McNemar p-value and a 95% paired bootstrap confidence interval.
 
@@ -122,7 +122,7 @@ Each run writes `results/<strategy>_<model>_seed<n>[_t<temperature>][_<run-name>
 | `ts/eval/` | pass@1, pass@k, mean ± std, McNemar test and bootstrap CI |
 | `ts/experiment/` | Runner, results saving, resume |
 | `ts/cli/` | Command-line entry points (`npm run ...`), including `analysis.ts` for the report's numbers and figures |
-| `docs/` | Report web page (`index.html`) and its data (`data/analysis.json`) |
+| `docs/` | GitHub Pages site: story page (`index.html`, `assets/`, built from `story/`), report web page (`report/index.html`), `report.pdf` and the data (`data/analysis.json`) |
 
 The pipeline is TypeScript (Node 22, run with `tsx`); the generated code is executed with Python 3.11 in the same container. The Reflexion loop never sees the hidden tests (`problem.test`, `canonical_solution`); they are used only by the runner for the final score.
 

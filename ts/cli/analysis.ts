@@ -14,7 +14,7 @@
  *      LLM-written), and related to problems that Reflexion broke;
  *   5. overlap of the docstring examples with the hidden tests.
  * Writes docs/data/analysis.json and regenerates the figures inside
- * docs/index.html (between <!-- FIGURE:name START/END --> markers).
+ * docs/report/index.html (between <!-- FIGURE:name START/END --> markers).
  *
  * This uses the hidden tests and the reference solution, so it is analysis
  * AFTER the experiments, never part of the Reflexion loop.
@@ -399,17 +399,17 @@ const fig2 = fixedBrokenChart([
   ...analysis.t02.per_seed.map((s) => ({ label: `T 0.2 s${s.seed}`, fixed: s.last_vs_baseline.only_b.length, broken: s.last_vs_baseline.only_a.length })),
 ]);
 
-let html = await readFile("docs/index.html", "utf8");
+let html = await readFile("docs/report/index.html", "utf8");
 html = inject(html, "pass_at_1", fig1);
 html = inject(html, "fixed_broken", fig2);
-await writeFile("docs/index.html", html);
+await writeFile("docs/report/index.html", html);
 
 console.log(JSON.stringify({ t0: analysis.t0.pass_at_1, t0_best_trace_check: analysis.t0.best_trace_matches_real_run, t02: analysis.t02.mean_std_pct, internal_tests_t0: analysis.internal_tests.t0, docstring_overlap: analysis.docstring_overlap }, null, 2));
-console.log("Wrote docs/data/analysis.json and the figures in docs/index.html");
+console.log("Wrote docs/data/analysis.json and the figures in docs/report/index.html");
 
 function inject(doc: string, name: string, svg: string): string {
   const re = new RegExp(`(<!-- FIGURE:${name} START -->)[\\s\\S]*?(<!-- FIGURE:${name} END -->)`);
-  if (!re.test(doc)) throw new Error(`docs/index.html has no FIGURE:${name} markers`);
+  if (!re.test(doc)) throw new Error(`docs/report/index.html has no FIGURE:${name} markers`);
   return doc.replace(re, `$1\n${svg}\n$2`);
 }
 

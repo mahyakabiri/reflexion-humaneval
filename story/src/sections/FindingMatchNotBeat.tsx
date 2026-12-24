@@ -14,7 +14,7 @@ export function FindingMatchNotBeat() {
                 Finding 1
               </p>
               <h2 className="font-display text-3xl font-medium leading-tight md:text-4xl">
-                Reflexion matches the baseline — it doesn&rsquo;t beat it
+                With our models, Reflexion matches the baseline — it doesn&rsquo;t beat it
               </h2>
               <p className="mt-4 text-base leading-relaxed" style={{ color: "var(--c-ink-dim)" }}>
                 Returning the Reflexion loop&rsquo;s last attempt scores the same as a single LLM
