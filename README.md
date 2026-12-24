@@ -11,10 +11,10 @@ pass@1 on all 164 HumanEval problems:
 
 | | Baseline | Reflexion (return last, as in the paper) | Reflexion (return best attempt) |
 |---|---|---|---|
-| Temperature 0 (1 run) | 88.4% | 90.9% | 92.7% (McNemar p = 0.039 vs baseline) |
+| Temperature 0 (1 run) | 88.4% | 90.9% | 92.7% |
 | Temperature 0.2 (seeds 0, 1, 2) | 88.2 ± 0.4% | 88.2 ± 1.8% | 90.7 ± 0.9% (computed from the saved traces) |
 
-See the report for the method, the analysis and the limitations.
+Reflexion as described in the paper does not beat the baseline with this model, because about 10% of the self-written tests are wrong. Returning the best attempt (our exploratory variant, chosen after seeing the first results) was ahead of the baseline in every run. See the report for the method, the analysis, the statistics and the limitations.
 
 ## Requirements
 
@@ -60,7 +60,10 @@ docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0
 # Tables and statistics
 docker compose run --rm app npm run summarize         # every run; mean ± std over seeds per configuration
 docker compose run --rm app npm run compare -- baseline_qwen2.5-coder-7b_seed0_full reflexion_qwen2.5-coder-7b_seed0_full
+docker compose run --rm app npm run analysis          # all numbers + figures of the report (~5 min, no LLM calls)
 ```
+
+`analysis` checks every internal test against the reference solution, computes the "return best" results from the traces, and the paired statistics. It writes `docs/data/analysis.json` and regenerates the figures in `docs/index.html`. It uses the hidden tests, so it is post-hoc analysis, never part of the Reflexion loop.
 
 `compare` prints both pass@1 values, the problems where the two runs differ, the exact McNemar p-value and a 95% paired bootstrap confidence interval.
 
@@ -100,10 +103,14 @@ Each run writes `results/<strategy>_<model>_seed<n>[_t<temperature>][_<run-name>
 | `ts/data/` | HumanEval download and loader |
 | `ts/eval/` | pass@1, pass@k, mean ± std, McNemar test and bootstrap CI |
 | `ts/experiment/` | Runner, results saving, resume |
-| `ts/cli/` | Command-line entry points (`npm run ...`) |
-| `docs/` | Report web page |
+| `ts/cli/` | Command-line entry points (`npm run ...`), including `analysis.ts` for the report's numbers and figures |
+| `docs/` | Report web page (`index.html`) and its data (`data/analysis.json`) |
 
 The pipeline is TypeScript (Node 22, run with `tsx`); the generated code is executed with Python 3.11 in the same container. The Reflexion loop never sees the hidden tests (`problem.test`, `canonical_solution`); they are used only by the runner for the final score.
+
+## Known issue
+
+The docstring-example parser in `ts/reflexion/testGen.ts` does not strip inline comments after `>>>` examples. In HumanEval this only happens in HumanEval/32, whose two commented examples become invalid asserts. That problem failed in every run of every strategy. The code was left unchanged so it reproduces the reported runs exactly.
 
 ## Troubleshooting
 
@@ -113,4 +120,4 @@ The pipeline is TypeScript (Node 22, run with `tsx`); the generated code is exec
 
 ## AI use
 
-The infrastructure (`ts/` outside `ts/reflexion/`) and the Reflexion implementation in `ts/reflexion/` were written with Claude (Anthropic) and reviewed and edited by Mahya. Details are in the separate AI-use declaration.
+The use of AI tools in this project is described in the AI-use declaration submitted with the report.
