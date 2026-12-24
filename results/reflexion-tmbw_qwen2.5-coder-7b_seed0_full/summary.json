@@ -1,0 +1,16 @@
+{
+  "run_id": "reflexion-tmbw_qwen2.5-coder-7b_seed0_full",
+  "strategy": "reflexion-tmbw",
+  "model": "qwen2.5-coder:7b",
+  "seed": 0,
+  "num_problems": 164,
+  "num_passed": 146,
+  "pass_at_1": 0.8902439024390244,
+  "num_solve_errors": 0,
+  "mean_iterations": 1.7134146341463414,
+  "llm_calls": 559,
+  "prompt_tokens": 236091,
+  "completion_tokens": 58482,
+  "total_solve_ms": 3194472,
+  "updated_at": "2026-12-24T11:50:53.637Z"
+}

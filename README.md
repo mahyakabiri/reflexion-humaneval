@@ -14,8 +14,10 @@ pass@1 on all 164 HumanEval problems:
 | 7B, temperature 0 (1 run) | 88.4% | 90.9% | 92.7% |
 | 7B, temperature 0.2 (seeds 0, 1, 2) | 88.2 ± 0.4% | 88.2 ± 1.8% | 90.7 ± 0.9% (computed from the saved traces) |
 | 3B, temperature 0 (1 run) | 84.8% | 83.5% | 86.6% (computed from the saved traces) |
+| 14B, temperature 0 (1 run) | 92.1% | 92.1% | 93.9% (computed from the saved traces) |
+| 7B, temperature 0, reflection told "a test may be wrong" | 88.4% | 89.0% | 90.9% (computed from the saved traces) |
 
-Reflexion as described in the paper does not beat the baseline with this model, because about 10% of the self-written tests are wrong. Returning the best attempt (our exploratory variant, chosen after seeing the first results) was ahead of the baseline in every run. See the report for the method, the analysis, the statistics and the limitations.
+Reflexion as described in the paper does not beat the baseline with any of the three model sizes (3B, 7B, 14B), because the self-written tests are often wrong (13%, 11% and 7% of them). Telling the reflection that a test may be wrong did not help. Returning the best attempt (our exploratory variant, chosen after seeing the first results) was ahead of the baseline in every run. See the report for the method, the analysis, the statistics and the limitations.
 
 ## Requirements
 
@@ -62,6 +64,13 @@ docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0
 docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy baseline  --seeds 0 --run-name full                # ~8 min
 docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3 --run-name full  # ~31 min
 
+# Third model, temperature 0 (first: ollama pull qwen2.5-coder:14b; set Docker memory to 4 GB on a 16 GB Mac)
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:14b app npm run experiment -- --strategy baseline  --seeds 0 --run-name full                # ~37 min
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:14b app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3 --run-name full  # ~2 h
+
+# Ablation: the reflection is told that a test may be wrong (7B)
+docker compose run --rm app npm run experiment -- --strategy reflexion-tmbw --seeds 0 --max-iters 3 --run-name full  # ~55 min
+
 # Tables and statistics
 docker compose run --rm app npm run summarize         # every run; mean ± std over seeds per configuration
 docker compose run --rm app npm run compare -- baseline_qwen2.5-coder-7b_seed0_full reflexion_qwen2.5-coder-7b_seed0_full
@@ -80,7 +89,7 @@ Interrupted runs resume where they stopped: run the same command again.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--strategy` | `baseline`, `reflexion` (returns the last attempt, as in the paper) or `reflexion-best` (returns the attempt with the best internal test score) | `baseline` |
+| `--strategy` | `baseline`, `reflexion` (returns the last attempt, our reading of the paper's Algorithm 1), `reflexion-tmbw` (as `reflexion`, but the reflection prompt adds that a test may be wrong) or `reflexion-best` (returns the attempt with the best internal test score) | `baseline` |
 | `--seeds` | comma-separated, one run per seed | `SEED` from `.env`, else 0 |
 | `--max-iters` | maximum Reflexion trials per problem | 5 (the report uses 3) |
 | `--temperature` | sampling temperature for every LLM call | 0 |

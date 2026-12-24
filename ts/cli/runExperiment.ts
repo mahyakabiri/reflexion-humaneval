@@ -4,7 +4,7 @@
  *   npm run experiment -- --strategy reflexion --seeds 0,1,2 --max-iters 5
  *
  * Options:
- *   --strategy <name>     baseline | reflexion | reflexion-best (default: baseline)
+ *   --strategy <name>     baseline | reflexion | reflexion-best | reflexion-tmbw (default: baseline)
  *   --seeds <list>        comma-separated, one run each (default: SEED from .env, else 0)
  *   --limit <n>           only the first n problems     (default: all 164)
  *   --tasks <ids>         comma-separated task ids, e.g. HumanEval/0,HumanEval/5

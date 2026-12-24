@@ -63,6 +63,11 @@ export interface ReflexionOptions {
    * fraction (ties: the earliest such trial).
    */
   returnAttempt: "last" | "best";
+  /**
+   * Ablation: tell the self-reflection that a unit test itself may be wrong
+   * (selfReflect's testsMayBeWrong option). Default false = the paper's prompt.
+   */
+  testsMayBeWrong?: boolean;
 }
 
 /** Builds a Reflexion strategy; the two exported variants differ only in returnAttempt. */
@@ -78,6 +83,9 @@ export const reflexionStrategy: Strategy = makeReflexionStrategy({ name: "reflex
 
 /** Ablation: returns the attempt that scored best on the internal tests. */
 export const reflexionBestStrategy: Strategy = makeReflexionStrategy({ name: "reflexion-best", returnAttempt: "best" });
+
+/** Ablation: returns the last attempt, but the reflection is told that a test may be wrong. */
+export const reflexionTmbwStrategy: Strategy = makeReflexionStrategy({ name: "reflexion-tmbw", returnAttempt: "last", testsMayBeWrong: true });
 
 async function solveReflexion(
   problem: HumanEvalProblem,
@@ -131,7 +139,10 @@ async function solveReflexion(
     if (t === maxIterations) break;
 
     // 4. Self-reflection on the failure, stored in long-term memory.
-    const reflection = await selfReflect({ problem, code, feedback, seed: ctx.seed, temperature: ctx.temperature }, ctx.llm);
+    const reflection = await selfReflect(
+      { problem, code, feedback, seed: ctx.seed, temperature: ctx.temperature, testsMayBeWrong: options.testsMayBeWrong ?? false },
+      ctx.llm,
+    );
     trial.reflection = reflection;
     memory.add(reflection);
 

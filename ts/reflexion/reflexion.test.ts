@@ -6,9 +6,9 @@ import type { ChatMessage, LlmClient } from "../llm/client.ts";
 import { buildActorMessages } from "./actor.ts";
 import { formatFeedback, internalScore } from "./evaluator.ts";
 import type { ReflexionTrace } from "./loop.ts";
-import { reflexionBestStrategy, reflexionStrategy } from "./loop.ts";
+import { reflexionBestStrategy, reflexionStrategy, reflexionTmbwStrategy } from "./loop.ts";
 import { ReflexionMemory } from "./memory.ts";
-import { stripCode } from "./selfReflect.ts";
+import { stripCode, TESTS_MAY_BE_WRONG_NOTE } from "./selfReflect.ts";
 
 const problem: HumanEvalProblem = {
   task_id: "Test/0",
@@ -163,4 +163,26 @@ test("every LLM call of the loop uses ctx.temperature", async () => {
   } as unknown as LlmClient;
   await reflexionStrategy.solve(problem, ctxFor(llm, 2, 0.2));
   assert.deepEqual(temps, [0.2, 0.2, 0.2, 0.2]); // testgen, actor, reflect, actor
+});
+
+test("reflexion-tmbw adds the 'a test may be wrong' note to the reflection prompt only", async () => {
+  const systems: string[] = [];
+  const replies = ["```python\nassert add(2, 2) == 4\n```", "```python\ndef add(a, b):\n    return 0\n```", "Wrong.", "```python\ndef add(a, b):\n    return a + b\n```"];
+  const fake = () => {
+    let i = 0;
+    return {
+      async chat(messages: ChatMessage[]) {
+        systems.push(messages[0]?.content ?? "");
+        return { content: replies[Math.min(i++, replies.length - 1)]!, promptTokens: 0, completionTokens: 0, latencyMs: 0 };
+      },
+    } as unknown as LlmClient;
+  };
+  await reflexionStrategy.solve(problem, ctxFor(fake(), 2));
+  const plain = systems.splice(0);
+  await reflexionTmbwStrategy.solve(problem, ctxFor(fake(), 2));
+  const tmbw = systems.splice(0);
+  const note = TESTS_MAY_BE_WRONG_NOTE.trim();
+  assert.equal(plain.filter((x) => x.includes(note)).length, 0);
+  assert.equal(tmbw.filter((x) => x.includes(note)).length, 1); // only the reflection call
+  assert.equal(reflexionTmbwStrategy.name, "reflexion-tmbw");
 });

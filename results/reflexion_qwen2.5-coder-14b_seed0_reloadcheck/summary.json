@@ -1,0 +1,16 @@
+{
+  "run_id": "reflexion_qwen2.5-coder-14b_seed0_reloadcheck",
+  "strategy": "reflexion",
+  "model": "qwen2.5-coder:14b",
+  "seed": 0,
+  "num_problems": 1,
+  "num_passed": 1,
+  "pass_at_1": 1,
+  "num_solve_errors": 0,
+  "mean_iterations": 2,
+  "llm_calls": 4,
+  "prompt_tokens": 1806,
+  "completion_tokens": 692,
+  "total_solve_ms": 72050,
+  "updated_at": "2026-12-24T14:45:47.375Z"
+}

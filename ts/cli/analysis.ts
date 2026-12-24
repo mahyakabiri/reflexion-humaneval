@@ -181,29 +181,41 @@ const quality = {
   t02: await Promise.all(t02.map((s) => testQuality(s.lastRows, problems, s.baseline))),
 };
 
-// Second model (qwen2.5-coder:3b, temperature 0, seed 0), if its runs exist.
-const MODEL_3B = "qwen2.5-coder-3b";
-const RUNS_3B = { baseline: `baseline_${MODEL_3B}_seed0_full`, last: `reflexion_${MODEL_3B}_seed0_full` };
-async function model3b() {
-  if (!existsSync(join("results", RUNS_3B.last, "results.jsonl"))) return undefined;
-  const rows = await loadRun(RUNS_3B.last);
-  const baseline = outcomes(await loadRun(RUNS_3B.baseline));
+// Extra greedy runs (temperature 0, seed 0): other model sizes and the
+// "tests may be wrong" reflection ablation. Each is analysed like the main run.
+const RUNS_EXTRA = {
+  model_3b: { baseline: "baseline_qwen2.5-coder-3b_seed0_full", last: "reflexion_qwen2.5-coder-3b_seed0_full" },
+  model_14b: { baseline: "baseline_qwen2.5-coder-14b_seed0_full", last: "reflexion_qwen2.5-coder-14b_seed0_full" },
+  tmbw_7b: {
+    baseline: RUNS.t0.baseline,
+    last: "reflexion-tmbw_qwen2.5-coder-7b_seed0_full",
+    reference: RUNS.t0.last, // the same model with the paper's reflection prompt
+  },
+};
+async function extraRun(runs: { baseline: string; last: string; reference?: string }) {
+  if (!existsSync(join("results", runs.last, "results.jsonl")) || !existsSync(join("results", runs.baseline, "results.jsonl"))) return undefined;
+  const rows = await loadRun(runs.last);
+  if (rows.length < 164) return { runs, incomplete: `${rows.length}/164 problems` };
+  const baseline = outcomes(await loadRun(runs.baseline));
   const last = outcomes(rows);
   // A problem whose solve failed (e.g. the model looped) has no trace: it counts as failed in every variant.
   const withTrace = rows.filter((r) => r.trace !== undefined);
   const best = await bestFromTraces(withTrace, problems);
   for (const r of rows) if (r.trace === undefined) best.set(r.task_id, r.passed);
-  const baseCode = new Map((await loadRun(RUNS_3B.baseline)).map((r) => [r.task_id, r.code.trim()]));
+  const baseCode = new Map((await loadRun(runs.baseline)).map((r) => [r.task_id, r.code.trim()]));
+  const reference = runs.reference ? outcomes(await loadRun(runs.reference)) : undefined;
   return {
-    runs: RUNS_3B,
+    runs,
     pass_at_1: { baseline: pass1(baseline), last: pass1(last), best_from_traces: pass1(best) },
     last_vs_baseline: compare(baseline, last),
     best_vs_baseline: compare(baseline, best),
     best_vs_last: compare(last, best),
+    ...(reference && { last_vs_reference: compare(reference, last) }),
     solve_errors: rows.filter((r) => r.solve_error).map((r) => ({ task_id: r.task_id, error: r.solve_error!.slice(0, 160) })),
     trial1_equals_baseline: withTrace.filter((r) => (r.trace as ReflexionTrace).trials[0]!.code.trim() === baseCode.get(r.task_id)).length,
     internal_tests: await testQuality(withTrace, problems, baseline),
     internal_test_signal: internalSignal(withTrace, baseline),
+    reflections_questioning_a_test: reflectionsQuestioningTests([withTrace]),
   };
 }
 
@@ -242,7 +254,9 @@ const analysis = {
     return { broken, correct_first_attempts_with_wrong_test: exposed, rate: +(broken / exposed).toFixed(4) };
   })(),
   docstring_overlap: docstringOverlap(problemList),
-  model_3b: await model3b(),
+  model_3b: await extraRun(RUNS_EXTRA.model_3b),
+  model_14b: await extraRun(RUNS_EXTRA.model_14b),
+  tmbw_7b: await extraRun(RUNS_EXTRA.tmbw_7b),
   process: await processStats(),
 };
 
@@ -325,7 +339,10 @@ function internalSignal(rows: ProblemRecord[], baseline: Outcomes = t0.baseline)
 
 /** How many reflections say that a test itself may be wrong (keyword search, all four "return last" runs). */
 function reflectionsQuestioningTests(runs: ProblemRecord[][]) {
-  const pat = /(tests?( case| cases)? (is|are|seems?|appears?|might be|may be|could be) (wrong|incorrect|mistaken|flawed|inconsistent))|(incorrect (test|expected))|(expected (value|output|result)s? (is|are|in the test) (wrong|incorrect))|(test (itself )?(is|has) (an )?(error|mistake))/i;
+  // Narrow phrasings, plus a broader "test/expected/docstring … wrong/incorrect/…" window.
+  const narrow = /(tests?( case| cases)? (is|are|seems?|appears?|might be|may be|could be) (wrong|incorrect|mistaken|flawed|inconsistent))|(incorrect (test|expected))|(expected (value|output|result)s? (is|are|in the test) (wrong|incorrect))|(test (itself )?(is|has) (an )?(error|mistake))/i;
+  const broad = /(test|expected|docstring).{0,60}(wrong|incorrect|contradict|inconsistent|mistake|error in the test)/i;
+  const pat = { test: (x: string) => narrow.test(x) || broad.test(x) };
   let total = 0;
   let questioning = 0;
   for (const rows of runs)

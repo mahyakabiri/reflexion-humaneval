@@ -121,17 +121,17 @@ Code, run traces and analysis: <a href="https://github.com/mahyakabiri/reflexion
 
 <p><strong>Question.</strong> Reflexion (Shinn et al., 2023) lets a language-model agent learn from its own failures by writing a short verbal reflection after each failed attempt and reading it on the next one. With GPT-4 the paper reports 91.0% pass@1 on HumanEval against 80.1% for GPT-4 alone. We re-implemented the method and asked whether the gain carries over to a small open model, <code>qwen2.5-coder:7b</code>, running locally.</p>
 
-<p><strong>Answer: not in its original form.</strong> On all 164 HumanEval problems, Reflexion as described matched but did not beat the single-call baseline: 88.2% ± 1.8 versus 88.2% ± 0.4 over three sampled runs. With greedy decoding it scored 90.9% versus 88.4%, but that difference is not significant (exact McNemar p = 0.34) and it disappeared in two of the three sampled runs. A smaller model from the same family, qwen2.5-coder:3b, also showed no improvement (84.8% → 83.5%, one run, not significant).</p>
+<p><strong>Answer: not in its original form.</strong> On all 164 HumanEval problems, Reflexion as described matched but did not beat the single-call baseline: 88.2% ± 1.8 versus 88.2% ± 0.4 over three sampled runs. With greedy decoding it scored 90.9% versus 88.4%, but that difference is not significant (exact McNemar p = 0.34) and it disappeared in two of the three sampled runs. Two other sizes from the same family showed no improvement either: qwen2.5-coder:3b went from 84.8% to 83.5% and qwen2.5-coder:14b from 92.1% to 92.1% (one run each, not significant).</p>
 
 <div class="scroll"><table>
 <thead><tr><th>Claim of the paper</th><th>Our result</th><th>Verdict</th></tr></thead>
 <tbody>
-<tr><td>Reflexion clearly improves pass@1 over the same model without it (GPT-4: 80.1% → 91.0%)</td><td>qwen2.5-coder:7b: 88.4% → 90.9% with greedy decoding (p = 0.34), 88.2% → 88.2% on average over three sampled runs; qwen2.5-coder:3b: 84.8% → 83.5% (one run, p = 0.79)</td><td><span class="bad">Not reproduced</span></td></tr>
+<tr><td>Reflexion clearly improves pass@1 over the same model without it (GPT-4: 80.1% → 91.0%)</td><td>qwen2.5-coder:7b: 88.4% → 90.9% with greedy decoding (p = 0.34), 88.2% → 88.2% on average over three sampled runs; qwen2.5-coder:3b: 84.8% → 83.5% (one run, p = 0.79); qwen2.5-coder:14b: 92.1% → 92.1% (one run, p = 1.0)</td><td><span class="bad">Not reproduced</span></td></tr>
 <tr><td>Self-written unit tests are a usable signal: they rarely pass wrong code (false-positive rate 1.4% on HumanEval)</td><td>2 of the 114 programs that passed all internal tests failed the hidden tests (1.8%)</td><td><span class="good">Reproduced</span></td></tr>
-<tr><td>False negatives (correct code failing a wrong test, rate 0.40) are acceptable, because self-reflection can identify the wrong test</td><td>Similar false-negative rate (31.7%), but only 4 of 464 reflections question a test at all, and in 9% of these cases the agent rewrites correct code into wrong code</td><td>Partly reproduced</td></tr>
+<tr><td>False negatives (correct code failing a wrong test, rate 0.40) are acceptable, because self-reflection can identify the wrong test</td><td>Similar false-negative rate (31.7%), but only 9 of 464 reflections question a test at all, and in 9% of these cases the agent rewrites correct code into wrong code</td><td>Partly reproduced</td></tr>
 </tbody></table></div>
 
-<p><strong>Why.</strong> The loop's only signal is unit tests that the model writes itself, and 10.6% of those tests are wrong (12.4% of the ones the LLM writes). A third of the problems get at least one wrong test. When a correct first answer meets a wrong test, the loop usually survives at the cost of extra trials, but in 17 of 190 such cases (9%) the reflection sides with the wrong test and the agent rewrites correct code into wrong code. Those regressions cancel out the problems that Reflexion fixes.</p>
+<p><strong>Why.</strong> The loop's only signal is unit tests that the model writes itself, and 10.6% of those tests are wrong (12.4% of the ones the LLM writes). A third of the problems get at least one wrong test. When a correct first answer meets a wrong test, the loop usually survives at the cost of extra trials, but in 17 of 190 such cases (9%) the agent rewrites correct code into wrong code. On average over the sampled runs, these regressions cancel out the problems that Reflexion fixes.</p>
 
 <p><strong>Beyond the paper.</strong> Returning the attempt with the best internal test score instead of the last one avoids most of this damage at no extra cost. It scored 92.7% versus 88.4% with greedy decoding, and 90.7% ± 0.9 with sampling, higher than the baseline on all three seeds (+2.4, +1.8, +3.0 points). This variant was designed after looking at the first results on the same problems, so it is exploratory (see <a href="#beyond">Section&nbsp;5</a>).</p>
 </section>
@@ -323,7 +323,7 @@ def prime_fib(n: int) -> int:
 <tr class="hl"><td>All internal tests</td><td class="n">981</td><td class="n">104</td><td class="n">10.6%</td></tr>
 </tbody></table></div>
 <p>56 of 164 problems (34%) have at least one wrong internal test. The three sampled runs look the same (9.4–10.5% wrong, 54–57 problems affected). The wrong tests are reasoning errors by the model, such as an expected value computed incorrectly, or an input that the docstring rules out. Of the three wrong docstring-derived tests, one is an example in HumanEval/47 whose docstring contradicts its own reference solution. The other two come from a parsing bug we found during this analysis: two examples in HumanEval/32 end with an inline comment, which our parser did not strip, so they became invalid asserts. This affects only HumanEval/32, which failed in every run of every strategy. We left the code unchanged so that it reproduces the reported runs exactly.</p>
-<p><strong>Compared with the paper.</strong> Using the paper's terms (Shinn et al., 2023, Table 2): a <em>false negative</em> is a correct program that fails an internal test, and a <em>false positive</em> is a program that passes all internal tests but fails the hidden ones. In our greedy run, 46 of the 145 correct first attempts failed at least one internal test (31.7%; paper: 0.40), and 2 of the 114 programs that passed all internal tests failed the hidden tests (1.8%; paper: 1.4%). So our test signal is about as good as GPT-4's. The difference lies in what the agent does with a false negative: only 4 of the 464 reflections in the four runs say that a test itself may be wrong (keyword search).</p>
+<p><strong>Compared with the paper.</strong> Using the paper's terms (Shinn et al., 2023, Table 2): a <em>false negative</em> is a correct program that fails an internal test, and a <em>false positive</em> is a program that passes all internal tests but fails the hidden ones. In our greedy run, 46 of the 145 correct first attempts failed at least one internal test (31.7%; paper: 0.40), and 2 of the 114 programs that passed all internal tests failed the hidden tests (1.8%; paper: 1.4%). So our test signal is about as good as GPT-4's. The difference lies in what the agent does with a false negative: only 9 of the 464 reflections in the four 7B runs say that a test itself may be wrong (keyword search).</p>
 
 <h3>4.2 How wrong tests cause regressions</h3>
 <p>Consider only the problems where the first attempt (the baseline's code) was already correct. In the greedy run there are 145 of them. 48 have at least one wrong test and 97 have only correct tests.</p>
@@ -335,7 +335,7 @@ def prime_fib(n: int) -> int:
 <tr><td>Temperature 0.2, seed 1</td><td class="n">144</td><td class="n">47</td><td class="n">5</td><td class="n">97</td><td class="n">0</td></tr>
 <tr><td>Temperature 0.2, seed 2</td><td class="n">145</td><td class="n">48</td><td class="n">7</td><td class="n">97</td><td class="n">0</td></tr>
 </tbody></table></div>
-<p>With correct tests, a correct first attempt passes immediately and the loop stops, so it cannot be broken (the zeros in the table are true by construction). The informative number is the other column. Over the four runs, 190 correct first attempts met at least one wrong test, and 17 of them (9%) were broken. In each of these cases a correct program fails a wrong test, the reflection explains the "bug", and the next attempt implements the wrong behaviour. In the other 91% the agent kept or recovered correct code, at the cost of extra trials. The paper anticipates this: it reports a false-negative rate of 0.40 for HumanEval and argues that false negatives are acceptable because self-reflection "may be able to … identify the incorrect test(s)". With a 7B model, that rarely happens. In most cases the wrong test costs only extra trials and the final code stays correct (37 problems end correct without ever passing all internal tests), but often enough the loop accepts the wrong test, and those regressions cancel the fixes.</p>
+<p>With correct tests, a correct first attempt passes immediately and the loop stops, so it cannot be broken (the zeros in the table are true by construction). The informative number is the other column. Over the four runs, 190 correct first attempts met at least one wrong test, and 17 of them (9%) were broken. In each of these cases a correct program fails a wrong test, the reflection explains the "bug", and the next attempt implements the wrong behaviour. In the other 91% the agent kept or recovered correct code, at the cost of extra trials. The paper anticipates this: it reports a false-negative rate of 0.40 for HumanEval and argues that false negatives are acceptable because self-reflection "may be able to … identify the incorrect test(s)". With a 7B model, that rarely happens. In most cases the wrong test costs only extra trials and the final code stays correct (37 problems end correct without ever passing all internal tests), but often enough the loop accepts the wrong test, and on average over the sampled runs these regressions cancel the fixes.</p>
 
 <div class="box" id="failure">
 <h4>HumanEval/41 <code>car_race_collision</code>: a wrong test wins</h4>
@@ -358,30 +358,56 @@ resulting in n collisions. The correct implementation should return n."</pre>
 </ul>
 <p><strong>Caveat.</strong> We designed this variant after seeing which problems the original version broke, on the same 164 problems, and the only fresh evidence is the three sampled runs. It should be read as a promising hypothesis that needs testing on another benchmark (for example MBPP), not as an established result.</p>
 
-<h3>5.1 Second model: qwen2.5-coder:3b</h3>
-<p>To see whether the pattern depends on model size, we repeated the greedy setting (temperature 0, seed 0, at most 3 trials, memory 3) with the smaller <code>qwen2.5-coder:3b</code>. Before running it we wrote down a prediction (<code>results/logs/qwen3b_prediction.md</code>, 24 December 2026, 09:44 UTC). Quoted exactly:</p>
-<pre>1. The 3B baseline will be clearly lower than the 7B baseline (88.4%). Our guess: about 75-85% pass@1.
+<h3>5.1 Other model sizes: qwen2.5-coder 3B and 14B</h3>
+<p>To see whether the pattern depends on model size, we repeated the greedy setting (temperature 0, seed 0, at most 3 trials, memory 3, context 4,096 tokens) with the smaller <code>qwen2.5-coder:3b</code> and the larger <code>qwen2.5-coder:14b</code>. Before each run we wrote down a prediction, quoted exactly here (<code>results/logs/qwen3b_prediction.md</code>, 24 December 2026, 09:44 UTC; <code>results/logs/qwen14b_prediction.md</code>, 11:08 UTC):</p>
+<pre>3B:
+1. The 3B baseline will be clearly lower than the 7B baseline (88.4%). Our guess: about 75-85% pass@1.
 2. The self-written internal tests will be wrong more often than with the 7B model (7B: 10.6% wrong).
 3. Reflexion's gain over the 3B baseline will be small or negative, as with the 7B, because more wrong tests mean more regressions.
-   It may still be larger than with the 7B, because the 3B baseline leaves more failures to fix.</pre>
+   It may still be larger than with the 7B, because the 3B baseline leaves more failures to fix.
+
+14B:
+1. The 14B baseline will be a little above the 7B baseline (88.4%). Our guess: about 89-92% pass@1.
+2. The self-written internal tests will be wrong less often than with the 7B model (7B: 10.6%, 3B: 13.1%).
+3. Reflexion (return last) will still gain little over the 14B baseline, and the difference will not be significant.
+4. Returning the best attempt will again be at least as good as returning the last attempt.</pre>
 <div class="scroll"><table>
-<thead><tr><th>Temperature 0, seed 0</th><th class="n">qwen2.5-coder:3b</th><th class="n">qwen2.5-coder:7b</th></tr></thead>
+<thead><tr><th>Temperature 0, seed 0</th><th class="n">3B</th><th class="n">7B</th><th class="n">14B</th></tr></thead>
 <tbody>
-<tr><td>Baseline pass@1</td><td class="n">84.8% (139)</td><td class="n">88.4% (145)</td></tr>
-<tr><td>Reflexion, return last</td><td class="n">83.5% (137)</td><td class="n">90.9% (149)</td></tr>
-<tr><td>… vs baseline: points, fixed / broken, McNemar p, 95% CI</td><td class="n">−1.2, 6 / 8, p = 0.79, [−5.5, +3.0]</td><td class="n">+2.4, 7 / 3, p = 0.34, [−1.2, +6.1]</td></tr>
-<tr><td>Return best attempt†</td><td class="n">86.6% (142)</td><td class="n">92.7% (152)</td></tr>
-<tr><td>… vs baseline: points, fixed / broken, McNemar p, 95% CI</td><td class="n">+1.8, 6 / 3, p = 0.51, [−1.8, +5.5]</td><td class="n">+4.3, 8 / 1, p = 0.039, [+1.2, +7.9]</td></tr>
-<tr><td>… vs return last: points, gained / lost, McNemar p</td><td class="n">+3.0, 5 / 0, p = 0.063</td><td class="n">+1.8, 3 / 0, p = 0.25</td></tr>
-<tr><td>Internal tests wrong (LLM-written only)</td><td class="n">13.1% (15.3%)</td><td class="n">10.6% (12.4%)</td></tr>
-<tr><td>Problems with at least one wrong test</td><td class="n">65 of 164</td><td class="n">56 of 164</td></tr>
-<tr><td>False negatives (correct code fails an internal test)</td><td class="n">39.1%</td><td class="n">31.7%</td></tr>
-<tr><td>False positives (all internal tests pass, hidden tests fail)</td><td class="n">4.3%</td><td class="n">1.8%</td></tr>
-<tr><td>Correct first attempt broken after meeting a wrong test</td><td class="n">7 of 54</td><td class="n">3 of 48</td></tr>
+<tr><td>Baseline pass@1</td><td class="n">84.8% (139)</td><td class="n">88.4% (145)</td><td class="n">92.1% (151)</td></tr>
+<tr><td>Reflexion, return last</td><td class="n">83.5% (137)</td><td class="n">90.9% (149)</td><td class="n">92.1% (151)</td></tr>
+<tr><td>… vs baseline: points, fixed / broken, McNemar p</td><td class="n">−1.2, 6 / 8, p = 0.79</td><td class="n">+2.4, 7 / 3, p = 0.34</td><td class="n">0.0, 5 / 5, p = 1.0</td></tr>
+<tr><td>Return best attempt†</td><td class="n">86.6% (142)</td><td class="n">92.7% (152)</td><td class="n">93.9% (154)</td></tr>
+<tr><td>… vs baseline: points, fixed / broken, McNemar p</td><td class="n">+1.8, 6 / 3, p = 0.51</td><td class="n">+4.3, 8 / 1, p = 0.039</td><td class="n">+1.8, 5 / 2, p = 0.45</td></tr>
+<tr><td>… vs return last: points, gained / lost, McNemar p</td><td class="n">+3.0, 5 / 0, p = 0.063</td><td class="n">+1.8, 3 / 0, p = 0.25</td><td class="n">+1.8, 3 / 0, p = 0.25</td></tr>
+<tr><td>Internal tests wrong (LLM-written only)</td><td class="n">13.1% (15.3%)</td><td class="n">10.6% (12.4%)</td><td class="n">7.2% (8.3%)</td></tr>
+<tr><td>Problems with at least one wrong test</td><td class="n">65 of 164</td><td class="n">56 of 164</td><td class="n">41 of 164</td></tr>
+<tr><td>False negatives (correct code fails an internal test)</td><td class="n">39.1%</td><td class="n">31.7%</td><td class="n">23.8%</td></tr>
+<tr><td>False positives (all internal tests pass, hidden tests fail)</td><td class="n">4.3%</td><td class="n">1.8%</td><td class="n">3.9%</td></tr>
+<tr><td>Correct first attempt broken after meeting a wrong test</td><td class="n">7 of 54</td><td class="n">3 of 48</td><td class="n">5 of 38</td></tr>
 </tbody></table></div>
-<p class="note">† For 3B computed from the traces, as in Section 3.2 (trial 1 equals the baseline's code on all 163 problems with a trace); for 7B from the separate <code>reflexion-best</code> run, which matched the traces. One problem, HumanEval/113, has no trace: the 3B model kept repeating the same output until Ollama stopped it ("token repeat limit reached"), so it counts as a failure for every Reflexion variant. Generated by <code>npm run analysis</code>.</p>
-<p><strong>Prediction against result.</strong> (1) Partly right: the baseline (84.8%) is in the guessed range, but only 3.6 points below the 7B, not "clearly lower". (2) Right: 13.1% of the internal tests are wrong, against 10.6%. (3) The first part is right: the change was small and negative (−1.2 points, not significant). The second part was wrong: the result was not better than with the 7B (+2.4 points).</p>
-<p><strong>Interpretation.</strong> This is a single run at temperature 0, and none of the 3B differences is statistically significant, so it cannot show that Reflexion hurts the smaller model more. The pattern is consistent with the explanation in Section 4: the smaller model writes more wrong tests, Reflexion brings no improvement, and returning the best attempt again removes most of the regressions (5 problems gained over "return last", none lost).</p>
+<p class="note">† For 3B and 14B computed from the traces, as in Section 3.2 (trial 1 equals the baseline's code on all problems with a trace: 163 for 3B, 164 for 14B); for 7B from the separate <code>reflexion-best</code> run, which matched the traces. One 3B problem, HumanEval/113, has no trace: the model kept repeating the same output until Ollama stopped it ("token repeat limit reached"), so it counts as a failure for every Reflexion variant. During the 14B Reflexion run the model was unloaded and reloaded twice to free memory (Section 6); re-running a finished problem after a reload gave identical tests, reflections and code. Generated by <code>npm run analysis</code>.</p>
+<p><strong>Prediction against result, 3B.</strong> (1) Partly right: the baseline (84.8%) is in the guessed range, but only 3.6 points below the 7B, not "clearly lower". (2) Right: 13.1% of the internal tests are wrong, against 10.6%. (3) The first part is right: the change was small and negative (−1.2 points, not significant). The second part was wrong: the result was not better than with the 7B (+2.4 points).</p>
+<p><strong>Prediction against result, 14B.</strong> (1) Right, at the top of the range: 92.1%. (2) Right: 7.2% of the internal tests are wrong. (3) Right: Reflexion fixed 5 problems and broke 5, a change of 0.0 points (p = 1.0). (4) Right: returning the best attempt gained 3 problems over returning the last and lost none.</p>
+<p><strong>Interpretation.</strong> These are single runs at temperature 0, and none of the differences is significant on its own. Across the three sizes the self-written tests get clearly better (13.1%, 10.6% and 7.2% wrong) and the baseline rises (84.8%, 88.4%, 92.1%), but Reflexion as described does not gain more as the tests improve (−1.2, +2.4 and 0.0 points). One possible reason is that a stronger baseline leaves fewer failures to fix: 25, 19 and 13 problems. Even with the 14B model, wrong tests still broke 5 correct first answers. Returning the best attempt was at least as good as the baseline for all three sizes and never lost a problem against returning the last attempt, which is consistent with the explanation in Section 4.</p>
+<h3>5.2 Telling the reflection that a test may be wrong</h3>
+<p>Section 4 suggests that the 7B model rarely questions a wrong test. To check whether it simply needs to be told, we added one sentence to the self-reflection prompt (strategy <code>reflexion-tmbw</code>): <em>"Note: a unit test itself may be wrong; if a failing test contradicts the docstring, say so."</em> Everything else was identical to the greedy 7B run (temperature 0, seed 0, at most 3 trials, return last). Before running it we wrote down a prediction (<code>results/logs/tmbw_prediction.md</code>, 24 December 2026, 10:54 UTC). Quoted exactly:</p>
+<pre>1. The 7B model will question tests somewhat more often than before (before: 4 of 464 reflections).
+2. The number of correct first answers broken by wrong tests may drop slightly (before: 3).
+3. But the model may also start blaming correct tests and then fail to fix real bugs, so some fixes may be lost (before: 7 fixed).
+4. Net change in pass@1 compared with normal Reflexion (90.9%) will likely be small (within about ±2 points) and not significant.</pre>
+<div class="scroll"><table>
+<thead><tr><th>qwen2.5-coder:7b, temperature 0, seed 0</th><th class="n">Paper's prompt</th><th class="n">+ "a test may be wrong"</th></tr></thead>
+<tbody>
+<tr><td>Reflexion, return last</td><td class="n">90.9% (149)</td><td class="n">89.0% (146)</td></tr>
+<tr><td>… vs baseline (88.4%): points, fixed / broken, McNemar p</td><td class="n">+2.4, 7 / 3, p = 0.34</td><td class="n">+0.6, 7 / 6, p = 1.0</td></tr>
+<tr><td>Correct first attempt broken after meeting a wrong test</td><td class="n">3 of 48</td><td class="n">6 of 48</td></tr>
+<tr><td>Reflections that question a test (keyword search)</td><td class="n">1 of 116</td><td class="n">4 of 117</td></tr>
+<tr><td>Return best attempt (from traces)</td><td class="n">92.7% (152)</td><td class="n">90.9% (149)</td></tr>
+</tbody></table></div>
+<p class="note">Compared directly, the ablation is −1.8 points against the paper's prompt (3 problems gained, 6 lost, McNemar p = 0.51, 95% CI [−5.5, +1.8]). The prediction's "4 of 464" was counted with an earlier, narrower keyword search; with the final search used in this report it is 9 of 464 over the four 7B runs. Generated by <code>npm run analysis</code>.</p>
+<p><strong>Prediction against result.</strong> (1) Barely: 4 of 117 reflections questioned a test (1 of 116 with the paper's prompt), on only two problems (HumanEval/49 and 71). (2) Wrong: more correct first answers were broken, not fewer (6 against 3). (3) Right: two earlier fixes were lost (HumanEval/26 and 95). (4) Right: the change is small and not significant.</p>
+<p><strong>Interpretation.</strong> This is one run, and none of the differences is significant. It does not show that the hint hurts, but it gives no sign that it helps: even when told that a test may be wrong, the 7B model almost never treats a failing test as the problem. For HumanEval/41 the reflection again concluded that "each car from the left set will collide with exactly one car", following the wrong test. This is consistent with the explanation in Section 4 and suggests that the limit is the model's ability to judge its own tests, not the wording of the prompt.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -396,14 +422,15 @@ resulting in n collisions. The correct implementation should return n."</pre>
 <h3>What was hard</h3>
 <ul>
 <li><strong>Seeds that do nothing.</strong> Our plan was three seeds at temperature 0. A check on 20 problems showed byte-identical output for every seed, so we added temperature 0.2 runs to obtain real variance, and used paired tests for the deterministic runs.</li>
-<li><strong>Judging the tests.</strong> The headline numbers alone could not explain why Reflexion did not help. Only checking all of the nearly 4,000 internal tests against the reference solution, after the experiments, showed that wrong tests were the cause.</li>
+<li><strong>Judging the tests.</strong> The headline numbers alone could not explain why Reflexion did not help. Only checking all of the nearly 4,000 internal tests against the reference solution, after the experiments, showed that the regressions occurred only on problems with wrong tests.</li>
+<li><strong>Fitting the 14B model.</strong> The 14B model only fit after lowering Docker's memory from 8 GB to 4 GB. During its Reflexion run, Ollama's model process kept accumulating memory (swap grew by about 2 GB every 10 minutes), so the run was paused twice, the model unloaded and the run resumed. A finished problem re-run after a reload gave identical output, as expected at temperature 0.</li>
 <li><strong>Running locally.</strong> Long runs on a laptop needed care: a full disk stopped two runs halfway (the second time because macOS swap filled the disk during the 3B run; a restart fixed it), and runs had to be paused and resumed. The runner resumes interrupted runs from the saved results, so no work was lost.</li>
 </ul>
 <h3>Compute</h3>
-<p>All runs used one Apple M1 Pro laptop (16 GB) with the model served by Ollama on its GPU. With the 7B model, one full pass over HumanEval took about 12 minutes for the baseline and 47–54 minutes for Reflexion; with the 3B model about 8 and 31 minutes. Over all 20 runs in the repository (including short test runs), the models answered 4,431 requests, read 1.66 million prompt tokens and wrote 0.47 million, in 5.9 hours of model time. The post-hoc analysis (<code>npm run analysis</code>) makes no LLM calls and takes about five minutes.</p>
+<p>All runs used one Apple M1 Pro laptop (16 GB) with the model served by Ollama on its GPU. With the 7B model, one full pass over HumanEval took about 12 minutes for the baseline and 47–54 minutes for Reflexion; with the 3B model about 8 and 31 minutes; with the 14B model about 37 minutes and 2 hours. Over all 26 runs in the repository (including short test runs), the models answered 5,668 requests, read 2.13 million prompt tokens and wrote 0.62 million, in 9.5 hours of model time. The post-hoc analysis (<code>npm run analysis</code>) makes no LLM calls and takes about five minutes.</p>
 <h3>Limitations</h3>
 <ul>
-<li><strong>Two model sizes, one benchmark.</strong> All main runs used one 7B model (<code>qwen2.5-coder:7b</code>) on a laptop GPU, plus one greedy run with the 3B model of the same family. One Reflexion pass over HumanEval takes about 50 minutes with the 7B model, so we spent the compute on repeated seeds, two temperatures and an analysis of the failures instead of more models. Our findings may therefore not transfer to larger models, which may write more reliable tests, to other model families, or to other benchmarks such as MBPP. We tested a smaller model rather than a larger one because a 14B model (about 9 GB) does not fit reliably next to Docker on a 16 GB laptop (even the 7B and 3B runs ran into swap and a full disk), and we estimate it would take two to three times as long; GPT-4-class models need a paid API. Testing a larger model is future work.</li>
+<li><strong>Three model sizes, one benchmark.</strong> All main runs used one 7B model (<code>qwen2.5-coder:7b</code>) on a laptop GPU, plus one greedy run each with the 3B and 14B models of the same family. One Reflexion pass over HumanEval takes about 50 minutes with the 7B model and about 2 hours with the 14B model, so we spent the compute on repeated seeds, two temperatures and an analysis of the failures instead of more models. The 14B model only fit after lowering Docker's memory to 4 GB and unloading it twice during the run; larger models (32B and up) do not fit on a 16 GB laptop, and GPT-4-class models need a paid API. Our findings may therefore not transfer to much larger models, to other model families, or to other benchmarks such as MBPP.</li>
 <li>Three seeds and 164 problems. Differences of one or two points are within noise, as the paired tests show.</li>
 <li>Deviations from the paper's setup (Section&nbsp;2.1), especially docstring-derived tests, three reflections instead of one, and our own prompts.</li>
 <li>"Return best" at temperature 0.2 is computed from traces, which is exact but not a separate run, and the variant is post-hoc (Section&nbsp;5).</li>
@@ -411,19 +438,19 @@ resulting in n collisions. The correct implementation should return n."</pre>
 </ul>
 
 <h3>Conclusion</h3>
-<p>We reproduced the Reflexion loop for code generation end to end and found that, with a local 7B model, it does not improve on a strong single-call baseline on HumanEval; a single run with a 3B model of the same family showed no improvement either. The bottleneck is not the reflection but the self-written tests. About one in ten is wrong, and when a correct answer meets a wrong test, the agent rewrites it into a wrong one about one time in eleven. Returning the best-scoring attempt instead of the last neutralises most of this at no extra cost and was ahead of the baseline in every run. Whether this holds beyond HumanEval is the natural next experiment.</p>
+<p>We reproduced the Reflexion loop for code generation end to end and found that, with a local 7B model, it does not improve on a strong single-call baseline on HumanEval; single runs with the 3B and 14B models of the same family showed no improvement either, although the 14B model writes clearly better tests (7.2% wrong). The bottleneck is not the reflection but the self-written tests. About one in ten is wrong, and when a correct answer meets a wrong test, the agent rewrites it into a wrong one about one time in eleven. Returning the best-scoring attempt instead of the last neutralises most of this at no extra cost and was ahead of the baseline in every run. Whether this holds beyond HumanEval is the natural next experiment.</p>
 </section>
 
 <!-- ===================================================================== -->
 <section id="ai-use">
 <h2>7. AI use declaration</h2>
-<p>This project was carried out with the help of Claude (Anthropic, 2026), used through Claude Code. I designed the project's architecture and code structure, including the folder layout, and required the code to follow it; I also chose the paper, the benchmark and the technology stack (TypeScript on Node.js, Docker, and qwen2.5-coder 7B and 3B served locally by Ollama), set up Ollama and Docker on my machine, and directed and reviewed the design of the HumanEval pipeline and of the self-generated unit tests. Claude wrote the code within that structure, including the infrastructure, the Reflexion components in <code>ts/reflexion/</code> and the analysis scripts; it also ran most of the experiments on my machine, computed the statistics and drafted the text and figures of this report. I reviewed and corrected the code, decided which experiments to run, reviewed all results, and reviewed and edited the report. All numbers and figures in this report are produced by code in the repository.</p>
+<p>This project was carried out with the help of Claude (Anthropic, 2026), used through Claude Code. I designed the project's architecture and code structure, including the folder layout, and required the code to follow it; I also chose the paper, the benchmark and the technology stack (TypeScript on Node.js, Docker, and qwen2.5-coder 3B, 7B and 14B served locally by Ollama), set up Ollama and Docker on my machine, and directed and reviewed the design of the HumanEval pipeline and of the self-generated unit tests. Claude wrote the code within that structure, including the infrastructure, the Reflexion components in <code>ts/reflexion/</code> and the analysis scripts; it also ran most of the experiments on my machine, computed the statistics and drafted the text and figures of this report. I reviewed and corrected the code, decided which experiments to run, reviewed all results, and reviewed and edited the report. All numbers and figures in this report are produced by code in the repository.</p>
 </section>
 
 <!-- ===================================================================== -->
 <section id="reproduce">
 <h2>Reproduce</h2>
-<p>Requires Docker Desktop and Ollama with <code>qwen2.5-coder:7b</code> (and <code>qwen2.5-coder:3b</code> for Section&nbsp;5.1) on the host. Full instructions are in the repository's <a href="https://github.com/mahyakabiri/reflexion-humaneval#readme">README</a>. Times are for an Apple M1 Pro.</p>
+<p>Requires Docker Desktop and Ollama with <code>qwen2.5-coder:7b</code> (and <code>qwen2.5-coder:3b</code> and <code>:14b</code> for Section&nbsp;5) on the host. Full instructions are in the repository's <a href="https://github.com/mahyakabiri/reflexion-humaneval#readme">README</a>. Times are for an Apple M1 Pro.</p>
 <pre>cp .env.example .env
 docker compose build
 docker compose run --rm app npm test
@@ -435,9 +462,13 @@ docker compose run --rm app npm run experiment -- --strategy reflexion-best --se
 # temperature 0.2, three seeds
 docker compose run --rm app npm run experiment -- --strategy baseline  --seeds 0,1,2 --temperature 0.2               # ~35 min
 docker compose run --rm app npm run experiment -- --strategy reflexion --seeds 0,1,2 --max-iters 3 --temperature 0.2 # ~2.5 h
-# second model (ollama pull qwen2.5-coder:3b), temperature 0: ~8 min, then ~31 min
+# other model sizes, temperature 0 (ollama pull qwen2.5-coder:3b / :14b); 3B ~8 min + ~31 min, 14B ~37 min + ~2 h
 docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy baseline --seeds 0 --run-name full
 docker compose run --rm -e LLM_MODEL=qwen2.5-coder:3b app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3 --run-name full
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:14b app npm run experiment -- --strategy baseline --seeds 0 --run-name full
+docker compose run --rm -e LLM_MODEL=qwen2.5-coder:14b app npm run experiment -- --strategy reflexion --seeds 0 --max-iters 3 --run-name full
+# Section 5.2: reflection told that a test may be wrong (7B), ~55 min
+docker compose run --rm app npm run experiment -- --strategy reflexion-tmbw --seeds 0 --max-iters 3 --run-name full
 # tables, statistics, the analysis in Section 4 and the figures on this page
 docker compose run --rm app npm run summarize
 docker compose run --rm app npm run compare -- baseline_qwen2.5-coder-7b_seed0_full reflexion_qwen2.5-coder-7b_seed0_full

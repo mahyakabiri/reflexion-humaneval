@@ -429,6 +429,247 @@
         "hidden_failed": 4,
         "rate": 0.0426
       }
+    },
+    "reflections_questioning_a_test": {
+      "reflections": 145,
+      "questioning_a_test": 2
+    }
+  },
+  "model_14b": {
+    "runs": {
+      "baseline": "baseline_qwen2.5-coder-14b_seed0_full",
+      "last": "reflexion_qwen2.5-coder-14b_seed0_full"
+    },
+    "pass_at_1": {
+      "baseline": 0.9207317073170732,
+      "last": 0.9207317073170732,
+      "best_from_traces": 0.9390243902439024
+    },
+    "last_vs_baseline": {
+      "diff_pts": 0,
+      "ci_pts": [
+        -3.66,
+        3.66
+      ],
+      "mcnemar_p": 1,
+      "only_a": [
+        "HumanEval/91",
+        "HumanEval/116",
+        "HumanEval/125",
+        "HumanEval/147",
+        "HumanEval/160"
+      ],
+      "only_b": [
+        "HumanEval/39",
+        "HumanEval/55",
+        "HumanEval/65",
+        "HumanEval/120",
+        "HumanEval/155"
+      ]
+    },
+    "best_vs_baseline": {
+      "diff_pts": 1.83,
+      "ci_pts": [
+        -1.22,
+        4.88
+      ],
+      "mcnemar_p": 0.4531,
+      "only_a": [
+        "HumanEval/91",
+        "HumanEval/125"
+      ],
+      "only_b": [
+        "HumanEval/39",
+        "HumanEval/55",
+        "HumanEval/65",
+        "HumanEval/120",
+        "HumanEval/155"
+      ]
+    },
+    "best_vs_last": {
+      "diff_pts": 1.83,
+      "ci_pts": [
+        0,
+        4.27
+      ],
+      "mcnemar_p": 0.25,
+      "only_a": [],
+      "only_b": [
+        "HumanEval/116",
+        "HumanEval/147",
+        "HumanEval/160"
+      ]
+    },
+    "solve_errors": [],
+    "trial1_equals_baseline": 164,
+    "internal_tests": {
+      "tests": 981,
+      "wrong": 71,
+      "docstring_tests": 164,
+      "docstring_wrong": 3,
+      "llm_tests": 817,
+      "llm_wrong": 68,
+      "problems_with_wrong_test": 41,
+      "baseline_solved": 151,
+      "baseline_solved_with_wrong_test": 38,
+      "broken_among_those": [
+        "HumanEval/91",
+        "HumanEval/116",
+        "HumanEval/125",
+        "HumanEval/147",
+        "HumanEval/160"
+      ],
+      "baseline_solved_clean_tests": 113,
+      "broken_among_clean": []
+    },
+    "internal_test_signal": {
+      "false_negative": {
+        "correct_first_attempts": 151,
+        "failing_some_internal_test": 36,
+        "rate": 0.2384
+      },
+      "false_positive": {
+        "all_internal_passed": 129,
+        "hidden_failed": 5,
+        "rate": 0.0388
+      }
+    },
+    "reflections_questioning_a_test": {
+      "reflections": 82,
+      "questioning_a_test": 4
+    }
+  },
+  "tmbw_7b": {
+    "runs": {
+      "baseline": "baseline_qwen2.5-coder-7b_seed0_full",
+      "last": "reflexion-tmbw_qwen2.5-coder-7b_seed0_full",
+      "reference": "reflexion_qwen2.5-coder-7b_seed0_full"
+    },
+    "pass_at_1": {
+      "baseline": 0.8841463414634146,
+      "last": 0.8902439024390244,
+      "best_from_traces": 0.9085365853658537
+    },
+    "last_vs_baseline": {
+      "diff_pts": 0.61,
+      "ci_pts": [
+        -3.66,
+        4.88
+      ],
+      "mcnemar_p": 1,
+      "only_a": [
+        "HumanEval/12",
+        "HumanEval/41",
+        "HumanEval/75",
+        "HumanEval/112",
+        "HumanEval/135",
+        "HumanEval/160"
+      ],
+      "only_b": [
+        "HumanEval/33",
+        "HumanEval/39",
+        "HumanEval/65",
+        "HumanEval/77",
+        "HumanEval/93",
+        "HumanEval/121",
+        "HumanEval/139"
+      ]
+    },
+    "best_vs_baseline": {
+      "diff_pts": 2.44,
+      "ci_pts": [
+        -1.22,
+        6.1
+      ],
+      "mcnemar_p": 0.3438,
+      "only_a": [
+        "HumanEval/41",
+        "HumanEval/75",
+        "HumanEval/135"
+      ],
+      "only_b": [
+        "HumanEval/33",
+        "HumanEval/39",
+        "HumanEval/65",
+        "HumanEval/77",
+        "HumanEval/93",
+        "HumanEval/121",
+        "HumanEval/139"
+      ]
+    },
+    "best_vs_last": {
+      "diff_pts": 1.83,
+      "ci_pts": [
+        0,
+        4.27
+      ],
+      "mcnemar_p": 0.25,
+      "only_a": [],
+      "only_b": [
+        "HumanEval/12",
+        "HumanEval/112",
+        "HumanEval/160"
+      ]
+    },
+    "last_vs_reference": {
+      "diff_pts": -1.83,
+      "ci_pts": [
+        -5.49,
+        1.83
+      ],
+      "mcnemar_p": 0.5078,
+      "only_a": [
+        "HumanEval/12",
+        "HumanEval/26",
+        "HumanEval/75",
+        "HumanEval/95",
+        "HumanEval/112",
+        "HumanEval/135"
+      ],
+      "only_b": [
+        "HumanEval/93",
+        "HumanEval/121",
+        "HumanEval/122"
+      ]
+    },
+    "solve_errors": [],
+    "trial1_equals_baseline": 164,
+    "internal_tests": {
+      "tests": 981,
+      "wrong": 104,
+      "docstring_tests": 164,
+      "docstring_wrong": 3,
+      "llm_tests": 817,
+      "llm_wrong": 101,
+      "problems_with_wrong_test": 56,
+      "baseline_solved": 145,
+      "baseline_solved_with_wrong_test": 48,
+      "broken_among_those": [
+        "HumanEval/12",
+        "HumanEval/41",
+        "HumanEval/75",
+        "HumanEval/112",
+        "HumanEval/135",
+        "HumanEval/160"
+      ],
+      "baseline_solved_clean_tests": 97,
+      "broken_among_clean": []
+    },
+    "internal_test_signal": {
+      "false_negative": {
+        "correct_first_attempts": 145,
+        "failing_some_internal_test": 46,
+        "rate": 0.3172
+      },
+      "false_positive": {
+        "all_internal_passed": 112,
+        "hidden_failed": 3,
+        "rate": 0.0268
+      }
+    },
+    "reflections_questioning_a_test": {
+      "reflections": 117,
+      "questioning_a_test": 4
     }
   },
   "process": {
@@ -497,15 +738,15 @@
     },
     "reflections_questioning_a_test": {
       "reflections": 464,
-      "questioning_a_test": 4
+      "questioning_a_test": 9
     },
     "compute_all_runs": {
-      "runs": 20,
-      "problems_solved": 1909,
-      "llm_calls": 4431,
-      "prompt_tokens": 1655923,
-      "completion_tokens": 465665,
-      "solve_hours": 5.91
+      "runs": 26,
+      "problems_solved": 2412,
+      "llm_calls": 5668,
+      "prompt_tokens": 2134221,
+      "completion_tokens": 617693,
+      "solve_hours": 9.45
     }
   }
 }

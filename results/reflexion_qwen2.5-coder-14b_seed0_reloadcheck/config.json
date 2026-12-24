@@ -1,0 +1,15 @@
+{
+  "run_id": "reflexion_qwen2.5-coder-14b_seed0_reloadcheck",
+  "strategy": "reflexion",
+  "model": "qwen2.5-coder:14b",
+  "llm_base_url": "http://host.docker.internal:11434/v1",
+  "seed": 0,
+  "max_iterations": 3,
+  "temperature": 0,
+  "exec_timeout_ms": 10000,
+  "num_problems": 1,
+  "task_ids": [
+    "HumanEval/0"
+  ],
+  "started_at": "2026-12-24T14:44:35.237Z"
+}
